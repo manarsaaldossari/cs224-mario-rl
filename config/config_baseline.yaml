@@ -1,0 +1,35 @@
+# =============================================================================
+# Baseline DDQN — SmoothL1 regression (control)
+# =============================================================================
+
+training:
+  total_steps: 1_000_000
+  eval_every: 50_000
+  snapshot_every: 50_000
+  eval_games: 1            # one greedy game per eval (= verify.py)
+  eval_epsilon: 0.02
+  seed: PLACEHOLDER        # overridden by run_experiments.sh
+  init_checkpoint: "pretrained.pt"
+  output_dir: PLACEHOLDER  # overridden by run_experiments.sh
+  start_stage: "1-1"
+  one_stage: false
+
+agent:
+  gamma: 0.9
+  lr: 2.5e-4
+  batch_size: 32
+  buffer_capacity: 30_000
+  min_buffer_size: 5_000
+  learn_every: 1
+  sync_every: 2_000
+  eps_start: 0.1
+  eps_end: 0.05
+  eps_decay: 0.99999
+  grad_clip: 10.0
+
+hl_gauss:
+  enabled: false
+  num_bins: 51
+  min_value: -10.0
+  max_value: 300.0
+  sigma_ratio: 0.75

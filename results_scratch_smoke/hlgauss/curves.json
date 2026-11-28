@@ -1,0 +1,107 @@
+{
+  "step": [
+    0,
+    1000,
+    2000
+  ],
+  "stages_cleared": [
+    0,
+    0,
+    0
+  ],
+  "last_stage": [
+    "1-1",
+    "1-1",
+    "1-1"
+  ],
+  "max_x": [
+    314,
+    314,
+    314
+  ],
+  "game_steps": [
+    91,
+    91,
+    91
+  ],
+  "elapsed_min": [
+    0.0,
+    0.1,
+    0.2
+  ],
+  "eval_stages_mean": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "eval_stages_std": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "eval_stages_max": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "eval_max_x_mean": [
+    314.0,
+    314.0,
+    314.0
+  ],
+  "loss": [
+    NaN,
+    NaN,
+    NaN
+  ],
+  "q_mean": [
+    NaN,
+    NaN,
+    NaN
+  ],
+  "target_mean": [
+    NaN,
+    NaN,
+    NaN
+  ],
+  "epsilon": [
+    1.0,
+    0.9900497842463927,
+    0.9801985752863286
+  ],
+  "episodes": [
+    0,
+    4,
+    9
+  ],
+  "train_return_mean": [
+    NaN,
+    806.75,
+    637.4
+  ],
+  "steps_per_sec": [
+    NaN,
+    272.6,
+    265.7
+  ],
+  "clip_low_frac": [
+    NaN,
+    NaN,
+    NaN
+  ],
+  "clip_high_frac": [
+    NaN,
+    NaN,
+    NaN
+  ],
+  "target_min": [
+    NaN,
+    NaN,
+    NaN
+  ],
+  "target_max": [
+    NaN,
+    NaN,
+    NaN
+  ]
+}

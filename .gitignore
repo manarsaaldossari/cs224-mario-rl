@@ -1,0 +1,38 @@
+# Checkpoint model files (large)
+results/**/*.pt
+results_fromscratch/**/*.pt
+results_hp/**/*.pt
+results_overnight/**/*.pt
+results_scratch/**/*.pt
+results_scratch_smoke/**/*.pt
+results_smoke/**/*.pt
+
+# Logs and GPU metrics
+logs/
+dcgm/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.uv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo

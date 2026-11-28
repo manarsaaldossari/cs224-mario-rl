@@ -1,0 +1,39 @@
+# =============================================================================
+# Baseline DDQN — SmoothL1 regression, trained FROM SCRATCH (no pretrained.pt)
+# Key differences from config_baseline.yaml:
+#   - init_checkpoint: null  → random weights
+#   - eps_start: 1.0         → full exploration from step 1 (course default for scratch)
+# With eps_decay 0.99999, epsilon reaches 0.05 after ~300k steps.
+# =============================================================================
+
+training:
+  total_steps: 1000000
+  eval_every: 50000
+  snapshot_every: 50000
+  eval_games: 5
+  eval_epsilon: 0.02
+  seed: 3        # overridden by run_scratch.sh
+  init_checkpoint: null    # train from scratch (random weights)
+  output_dir: "results_fromscratch/baseline/baseline_seed3"  # overridden by run_scratch.sh
+  start_stage: "1-1"
+  one_stage: false
+
+agent:
+  gamma: 0.9
+  lr: 2.5e-4
+  batch_size: 32
+  buffer_capacity: 30_000
+  min_buffer_size: 5_000
+  learn_every: 1
+  sync_every: 2_000
+  eps_start: 1.0           # full exploration from scratch
+  eps_end: 0.05
+  eps_decay: 0.99999       # reaches 0.05 after ~300k steps
+  grad_clip: 10.0
+
+hl_gauss:
+  enabled: false
+  num_bins: 51
+  min_value: -70.0
+  max_value: 620.0
+  sigma_ratio: 0.75

@@ -1,0 +1,4 @@
+step,stages_cleared,last_stage,max_x,game_steps,elapsed_min,eval_stages_mean,eval_stages_std,eval_stages_max,eval_max_x_mean,loss,q_mean,target_mean,epsilon,episodes,train_return_mean,steps_per_sec
+0,0,1-1,1436,229,0.0,0.0,0.0,0.0,1436.0,nan,nan,nan,0.1,0,nan,nan
+2500,0,1-1,1412,2281,0.6,0.0,0.0,0.0,1412.0,1.3253205048887036,94.3124488764489,94.07815142078132,0.09753097901138996,42,438.9047619047619,105.4
+5000,0,1-1,1240,327,1.2,0.0,0.0,0.0,1240.0,1.2853302512168885,92.09110414123535,92.01581339111328,0.09512291866920188,74,591.71875,83.9

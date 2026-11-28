@@ -1,0 +1,4 @@
+step,stages_cleared,last_stage,max_x,game_steps,elapsed_min,eval_stages_mean,eval_stages_std,eval_stages_max,eval_max_x_mean,loss,q_mean,target_mean,epsilon,episodes,train_return_mean,steps_per_sec,clip_low_frac,clip_high_frac,target_min,target_max
+0,0,1-1,315,80,0.0,0.0,0.0,0.0,315.0,nan,nan,nan,1.0,0,nan,nan,nan,nan,nan,nan
+1000,0,1-1,315,80,0.1,0.0,0.0,0.0,315.0,nan,nan,nan,0.9900497842463927,5,723.4,269.1,nan,nan,nan,nan
+2000,0,1-1,315,80,0.2,0.0,0.0,0.0,315.0,nan,nan,nan,0.9801985752863286,11,604.0,258.8,nan,nan,nan,nan

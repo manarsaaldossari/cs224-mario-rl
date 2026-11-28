@@ -1,0 +1,37 @@
+# =============================================================================
+# HL-Gauss DDQN — classification loss (experiment)
+# =============================================================================
+
+training:
+  total_steps: 1_000_000
+  eval_every: 50_000
+  snapshot_every: 50_000
+  eval_games: 1            # one greedy game per eval (= verify.py)
+  eval_epsilon: 0.02
+  distill_collect: 5000    # HL-Gauss warm start: teacher (pretrained.pt) states, not counted in total_steps
+  distill_updates: 3000    # fit HL-Gauss head to teacher Q-values before training (0 = off)
+  seed: 2        # overridden by run_experiments.sh
+  init_checkpoint: "pretrained.pt"
+  output_dir: "results/hlgauss_os0_r-70_620_seed2"  # overridden by run_experiments.sh
+  start_stage: "1-1"
+  one_stage: false
+
+agent:
+  gamma: 0.9
+  lr: 2.5e-4
+  batch_size: 32
+  buffer_capacity: 30_000
+  min_buffer_size: 5_000
+  learn_every: 1
+  sync_every: 2_000
+  eps_start: 0.1
+  eps_end: 0.05
+  eps_decay: 0.99999
+  grad_clip: 10.0
+
+hl_gauss:
+  enabled: true
+  num_bins: 101
+  min_value: -70.0
+  max_value: 620.0
+  sigma_ratio: 0.75
