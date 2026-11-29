@@ -1,70 +1,153 @@
-# Super Mario RL — HL-Gauss DDQN
+# Multi-Level Generalization (Member 2): Short Version
 
-CS-224 Final Project. We replace the standard SmoothL1 regression loss in DDQN with **HL-Gauss** (Histogram Loss with Gaussian smoothing), a classification-based value learning objective from [Stop Regressing (Imani & White, 2024)](Stop%20Regressing%20.pdf).
+> ## ⏳ Status: code written, waiting for hyperparameters
+> No experiment has been run yet. The training scripts refuse to start real runs until Member 1's
+> hyperparameter sweep is finished and these values are filled in
+> [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml):
+>
+> | Hyperparameter | Placeholder | Sweep |
+> |---|---|---|
+> | `hl_gauss.num_bins` | 101 | 21 / 101 / 201 / 401 |
+> | `hl_gauss.sigma_ratio` | 0.75 | 0.25 … 2.0 |
+> | `hl_gauss.min_value`, `max_value` | -70, 620 | ceiling 200 / 400 / 620 / 900 |
+> | `agent.lr` | 2.5e-4 | 1e-3 / 5e-4 / 1e-4 |
+> | `agent.eps_decay` | 0.99999 | 0.9999 / 0.99995 / 0.99999 |
+>
+> Then set `status: final` and launch (see [How to run](#how-to-run)).
 
-> See [`README_course.md`](README_course.md) for the original course setup and submission instructions.
+**More detail:**
+
+- [README_FULL_PLAN.md](README_FULL_PLAN.md): the full plan, with the reasoning behind every choice
+- [README_HLGAUSS.md](README_HLGAUSS.md): Member 1's HL-Gauss implementation
+- [README_course.md](README_course.md): the course setup
+
+## Goal
+
+Train HL-Gauss Double DQN **from scratch** on **several levels at once** and measure how well it plays **levels it has never seen**.
+Also check the paper's main claim: **HL-Gauss helps more than the baseline loss when training is more varied** (paper: 1.8–2.1× on multi-task Atari).
+
+## The split (same for every experiment)
+
+| Set | Early worlds (1–4) | Late worlds (5–8) |
+|---|---|---|
+| **Train (15)** | 1-1, 1-2, 1-3, 1-4, 2-1, 2-2, 2-3, 2-4, 3-2, 3-3 | 5-1, 5-2, 6-2, 6-3, 6-4 |
+| **Validation (2)** | 3-1 | 8-1 |
+| **Test: new layout (5)** | 3-4, 4-2, 4-3 | 7-1, 8-3 |
+| **Test: never-seen enemy, Lakitu (3)** | 4-1 | 6-1, 8-2 |
+| **Test: harder remake (4)** | — | 5-3, 5-4, 7-2, 7-3 |
+| **Excluded (3)** | 4-4 | 7-4, 8-4 (mazes need memorization) |
+
+Rules:
+
+- Train and test both contain early **and** late worlds.
+- The original of each remake is in train; the remake is in test (except 6-4, whose original 1-4 is also train).
+- Validation is only for decisions. Test is looked at only at the end.
+
+The split is defined once, in [`ml_levels.py`](ml_levels.py), and checked automatically every time the file is imported.
+
+## Experiments
+
+| Phase | Experiment (`ml_levels.py` name) | Train levels | Loss | Tier |
+|---|---|---|---|---|
+| 1 | `s_run`: Run & Jump | 1-1, 1-2, 2-1, 3-2, 5-1, 5-2, 6-2 | HL-Gauss | must |
+| 1 | `s_ath`: Athletic | 1-3, 2-3, 3-3, 6-3 | HL-Gauss | must |
+| 1 | `s_castle`: Castle | 1-4, 2-4, 6-4 | HL-Gauss | must |
+| 1 | `s_run_base` | same as `s_run` | baseline | should |
+| 2 | Transfer check | (no training: summarize Phase 1 by type) | — | must |
+| 2 | `merge_run_ath` | `s_run` + `s_ath` | HL-Gauss | could |
+| 3 | `era_early` | 1-1, 2-1, 3-2, 1-3, 2-4 | HL-Gauss | must |
+| 3 | `era_late` | 5-1, 5-2, 6-2, 6-3, 6-4 | HL-Gauss | must |
+| 4 | `gen_hl` | all 15 train levels | HL-Gauss | must |
+| 4 | `gen_base` | all 15 train levels | baseline | must |
+| 4 | `gen_hl_long` | all 15, 3× budget | HL-Gauss | should |
+
+- Each experiment runs with 3 seeds and 1M steps. The required ("must") runs total **21 jobs**.
+- Phases 1 and 3 are independent and can run at the same time.
+
+**Why the era models?** Early and Late models get the same mix of level types. This separates "late levels are a new type" from "later worlds are just harder":
+
+- **Late model beats Early model on late tests:** later worlds need later-world training data.
+- **Both models are poor on late tests:** late levels are just harder.
+- **No difference:** level type matters, not era.
+
+## What "good" looks like
+
+A model should beat **both** a random policy and Member 1's single-level model **on the same unseen levels**. It does not need to clear every level.
+
+- Poor on its **training** levels: the agent failed to learn.
+- Good on training levels, poor on **test** levels: the agent memorized layouts instead of generalizing.
+
+## Metrics
+
+Every level is played on its own (from that level's start, until the flag or the first death). For each level, record:
+
+- whether it was completed
+- `max_x`, the furthest point reached
+- normalized progress = `max_x` / level length
+
+Report the **final checkpoint**, as mean ± std over 3 seeds, per test group and per era.
 
 ---
 
-## Our files
+## Code
 
-| File | Description |
+Member 1's implementation (`ddqn.py`, `hl_gauss.py`, `config.py`, `agent.py`, `train.py`) is **reused unchanged**. The new files are:
+
+| File | What it does |
 |---|---|
-| `hl_gauss.py` | HL-Gauss loss: bins, Gaussian targets, cross-entropy |
-| `config.py` | Loads `config/*.yaml` into typed dataclasses |
-| `config/config.yaml` | Master config (HL-Gauss enabled, 1M steps fine-tuning) |
-| `config/config_baseline.yaml` | Same but `hl_gauss.enabled: false` (SmoothL1 baseline) |
-| `config/config_hlgauss_scratch.yaml` | HL-Gauss training from random weights |
-| `config/config_baseline_scratch.yaml` | Baseline training from random weights |
-| `train.py` | Training loop — reads a config yaml, saves checkpoints + progress |
-| `summarize_search.py` | Aggregates `progress.csv` files across a sweep |
-| `run_*.sh`, `smoke_test.sh`, `check_progress.sh` | Scripts for running experiments, sweeps, and monitoring progress on Ibex (Slurm) |
+| [`ml_levels.py`](ml_levels.py) | The split, the type and era of each level, and every experiment's training levels. Self-checks for leakage. Pure Python. |
+| [`ml_train.py`](ml_train.py) | Trains one experiment and seed from scratch. One level per episode; the next level is the one with the fewest steps so far. Evaluates every level separately during training. |
+| [`ml_eval.py`](ml_eval.py) | Per-level evaluation of any checkpoint (ours or Member 1's) and of reference policies (random, scripted run-and-jump) |
+| [`ml_summarize.py`](ml_summarize.py) | Result tables: by test category, type-transfer matrix, era matrix, per level |
+| [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml) | Hyperparameters for all multi-level runs (**PENDING** values) |
+| [`run_multilevel.sh`](run_multilevel.sh) | Slurm launcher: one job per (experiment, seed) |
+| [`smoke_multilevel.sh`](smoke_multilevel.sh) | Pipeline test (works while hyperparameters are pending) and a timing/memory test |
 
----
+Each run writes to `results_multilevel/<experiment>_seed<N>/`:
 
-## Approach
+| File | Contents |
+|---|---|
+| `config.yaml` | Resolved config |
+| `progress.csv` | Per-eval summary, loss, Q, HL-Gauss clip fractions, speed |
+| `eval_levels.csv` | One row per level per eval |
+| `level_stats.csv` | Training steps, episodes, return and clears per level |
+| `step_*.pt`, `final.pt` | Checkpoints |
 
-Standard DDQN uses SmoothL1 loss to regress Q-values as scalars. HL-Gauss instead:
+## How to run
 
-1. Discretizes the Q-value range `[min_value, max_value]` into `num_bins` evenly-spaced bins
-2. Converts each scalar TD target into a Gaussian-smoothed probability distribution over bins
-3. Trains the network with categorical cross-entropy
-4. Recovers Q-values at inference via the dot product of the softmax output and bin centers
-
-Key hyperparameters (in `config/config.yaml`):
-
-```yaml
-hl_gauss:
-  enabled: true
-  num_bins: 101
-  min_value: -10.0
-  max_value: 600.0
-  sigma_ratio: 0.75   # sigma = sigma_ratio × bin_width (paper default)
-```
-
----
-
-## Running experiments
-
-### Setup
-
-Follow the environment setup in [`README_course.md`](README_course.md).
-
-### Single run
+Set up the environment as in [README_course.md](README_course.md). Then:
 
 ```bash
-python train.py                             # uses config/config.yaml
-python train.py config/config_baseline.yaml # baseline (SmoothL1)
+# 0. Now (hyperparameters may still be pending)
+python ml_levels.py                      # print the split and experiments; runs the consistency checks
+bash smoke_multilevel.sh                 # pipeline test on the debug partition; look for "SMOKE OK"
+TIMING=1 bash smoke_multilevel.sh        # + timing/memory test, used to set HOURS_PER_M
+python ml_eval.py --reference random --games 5 --out results_multilevel_eval/reference.csv
+python ml_eval.py --reference scripted --out results_multilevel_eval/reference.csv
+
+# 1. Once the sweep is done: fill in config/multilevel/hparams.yaml, set status: final, commit
+DRY_RUN=1 bash run_multilevel.sh         # preview the 21 "must" jobs
+bash run_multilevel.sh                   # submit them (or EXPERIMENTS="s_run s_ath s_castle" for one phase)
+TIER=should bash run_multilevel.sh       # optional extras
+
+# 2. Results
+python ml_summarize.py results_multilevel results_multilevel_eval              # Table A: by test category
+python ml_summarize.py results_multilevel --by type                            # Table B: type-transfer matrix
+python ml_summarize.py results_multilevel --only era_early,era_late --by era   # Table C: era matrix
+python ml_eval.py <member1>/final.pt --name member1_hl_seed1 --levels heldout --out results_multilevel_eval/member1.csv
 ```
 
-Generated configs are in `configs_generated/`. Monitor with:
+## Check first (each can quietly ruin runs)
 
-```bash
-squeue -u $USER
-bash check_progress.sh
-python summarize_search.py results_hp/
-```
+1. **HL-Gauss value range.** Member 1 traced targets in [-64, 613] when playing from 1-1. Check `clip_low_frac` and `clip_high_frac` in `progress.csv`: castles and later levels may go outside the range.
+2. **Hyperparameters may not transfer.** The sweep is tuned on one start level (1-1, playing on through the stages). Our setting is one-level episodes over many levels.
+3. **Budget:** from scratch, 1M steps over many levels is only about 70k–200k steps per level. Expect partial progress rather than level completions.
+4. **Stall kill:** the training env kills Mario if he stands still, which may punish the waiting that athletic and castle levels need.
+5. **Replay buffer (30k):** small for 15 levels; watch for the agent forgetting levels (`eval_levels.csv` over time).
 
----
+## Expected results
 
-Checkpoint `.pt` files are excluded from git (too large). Only `config.yaml`, `progress.csv`, and `curves.json` are tracked.
+- Remakes are easiest, new layouts are harder, and the never-seen enemy is hardest.
+- Run & Jump levels are easiest. Athletic and Castle levels are harder because the agent must wait.
+- The Late model does better on late levels than the Early model.
+- The HL-Gauss advantage over the baseline grows from 1 → 7 → 15 training levels.

@@ -1,0 +1,52 @@
+# =============================================================================
+# Hyperparameters for ALL multi-level experiments (ml_train.py).
+#
+# STATUS: WAITING FOR MEMBER 1'S HYPERPARAMETER SWEEP.
+#   ml_train.py and run_multilevel.sh refuse to start real runs while `status` is "pending".
+#   (Smoke tests with --smoke still work, using the placeholder values below.)
+#
+# When the sweep results arrive:
+#   1. replace every value marked PENDING with the chosen value
+#   2. set  status: final
+#   3. commit, then launch:  bash run_multilevel.sh
+#
+# Write small floats with a decimal point and a signed exponent (1.0e-4, not 1e-4); otherwise YAML reads them as
+# strings. ml_train.py also converts numeric strings as a safety net.
+#
+# Placeholders = the "paper defaults" Member 1's sweep varies around (num_bins 101, sigma_ratio 0.75,
+# range [-70, 620], eps_decay 0.99999) and the lr in Member 1's from-scratch configs.
+# =============================================================================
+
+status: pending          # pending | final
+
+training:
+  total_steps: 1_000_000          # per experiment, multiplied by steps_mult in ml_levels.py (gen_hl_long: x3)
+  eval_every: 50_000
+  snapshot_every: 50_000
+
+multilevel:
+  level_sampling: step_balanced   # step_balanced (next episode = level with fewest steps so far) | uniform
+  eval_sets: "all"                # levels evaluated during training (ml_eval.py --levels syntax); all = 29 levels
+  eval_epsilon_games: 0           # extra epsilon-greedy games per level per eval (0 = greedy only, deterministic)
+  eval_epsilon: 0.02
+  eval_max_steps: 10_000          # safety cap per evaluation game
+  fullgame_eval: true             # also play one full game from 1-1 (verify.py protocol) at each eval
+
+agent:
+  gamma: 0.9
+  lr: 2.5e-4                      # PENDING (sweep: 1e-3 / 5e-4 / 1e-4)
+  batch_size: 32
+  buffer_capacity: 30_000
+  min_buffer_size: 5_000
+  learn_every: 1
+  sync_every: 2_000
+  eps_start: 1.0                  # from scratch: full exploration (required, checked by ml_train.py)
+  eps_end: 0.05
+  eps_decay: 0.99999              # PENDING (sweep: 0.99990 / 0.99995)
+  grad_clip: 10.0
+
+hl_gauss:                         # used by HL-Gauss experiments; ignored by baseline experiments
+  num_bins: 101                   # PENDING (sweep: 21 / 101 / 201 / 401)
+  min_value: -70.0                # PENDING (range sweep)
+  max_value: 620.0                # PENDING (sweep: 200 / 400 / 620 / 900)
+  sigma_ratio: 0.75               # PENDING (sweep: 0.25 ... 2.0)
