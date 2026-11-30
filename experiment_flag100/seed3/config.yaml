@@ -1,0 +1,31 @@
+training:
+  total_steps: 300000
+  eval_every: 10000
+  snapshot_every: 50000
+  eval_games: 1
+  eval_epsilon: 0.02
+  distill_updates: 0
+  seed: 3
+  init_checkpoint: null
+  output_dir: results_reward/hlgauss_flag100_v2_seed3
+  start_stage: 1-1
+  one_stage: false
+  flag_bonus: 100.0
+agent:
+  gamma: 0.9
+  lr: 0.00025
+  batch_size: 32
+  buffer_capacity: 30000
+  min_buffer_size: 5000
+  learn_every: 1
+  sync_every: 2000
+  eps_start: 1.0
+  eps_end: 0.05
+  eps_decay: 0.99999
+  grad_clip: 10.0
+hl_gauss:
+  enabled: true
+  num_bins: 101
+  min_value: -40.0
+  max_value: 180.0
+  sigma_ratio: 0.75
