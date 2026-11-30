@@ -7,7 +7,7 @@
 
 This is the **full plan**: the motivation and reasoning behind every choice. The one-page version, the current status and the commands to run the code are in [README.md](README.md). The core HL-Gauss implementation (Member 1) is documented in [README_HLGAUSS.md](README_HLGAUSS.md).
 
-> **Status:** code written, **waiting for Member 1's hyperparameter sweep** before any real run (see README.md).
+> **Status:** code written; hyperparameters final (Member 1's sweep, `hlgauss_exp2`); runs on a Runpod A100 pod (see README.md).
 
 ---
 
@@ -428,7 +428,7 @@ For H5, compare on the **same levels** where possible (the Run & Jump test level
 - [x] Read Member 1's code; settings table (0.1) filled in; from scratch and ε start 1.0 enforced in code
 - [x] Member 1 reran baseline and HL-Gauss from scratch (pretrained-vs-scratch inconsistency settled)
 - [x] Multi-level training (`ml_train.py`), per-level evaluation (`ml_eval.py`), split and experiments (`ml_levels.py`), summaries (`ml_summarize.py`), Slurm launcher and smoke test
-- [ ] **Hyperparameters from Member 1's sweep** → fill in `config/multilevel/hparams.yaml`, set `status: final`
+- [x] Hyperparameters from Member 1's sweep (`hlgauss_exp2`: 51 bins, [-70, 620], σ ratio 1.5, lr 1e-4, ε decay 0.99999) in `config/multilevel/hparams.yaml`, `status: final`
 - [ ] Agree on the split and the budget with the whole group
 - [ ] Smoke test (`bash smoke_multilevel.sh`) and timing test (`TIMING=1`) → set `HOURS_PER_M`
 - [ ] Sanity checks: determinism, castle completion, clip fractions, stall threshold, level lengths

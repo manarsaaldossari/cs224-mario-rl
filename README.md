@@ -1,19 +1,18 @@
 # Multi-Level Generalization (Member 2): Short Version
 
-> ## ⏳ Status: code written, waiting for hyperparameters
-> No experiment has been run yet. The training scripts refuse to start real runs until Member 1's
-> hyperparameter sweep is finished and these values are filled in
-> [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml):
+> ## ▶️ Status: hyperparameters final, ready to run
+> Member 1's from-scratch sweep (branch `manar-exp`) is finished. We use its 3-seed confirmed configuration
+> `hlgauss_exp2` in [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml):
 >
-> | Hyperparameter | Placeholder | Sweep |
+> | Hyperparameter | Value | Swept |
 > |---|---|---|
-> | `hl_gauss.num_bins` | 101 | 21 / 101 / 201 / 401 |
-> | `hl_gauss.sigma_ratio` | 0.75 | 0.25 … 2.0 |
+> | `hl_gauss.num_bins` | 51 | 21 / 51 / 101 / 201 / 401 |
+> | `hl_gauss.sigma_ratio` | **1.5** | 0.25 … 2.0 |
 > | `hl_gauss.min_value`, `max_value` | -70, 620 | ceiling 200 / 400 / 620 / 900 |
-> | `agent.lr` | 2.5e-4 | 1e-3 / 5e-4 / 1e-4 |
+> | `agent.lr` | **1e-4** (baseline too, as in `baseline_exp2`) | 1e-3 / 5e-4 / 2.5e-4 / 1e-4 |
 > | `agent.eps_decay` | 0.99999 | 0.9999 / 0.99995 / 0.99999 |
 >
-> Then set `status: final` and launch (see [How to run](#how-to-run)).
+> The runs are executed on a single Runpod A100 pod (see [Running without Slurm](#running-without-slurm-runpod)).
 
 **More detail:**
 
@@ -101,7 +100,10 @@ Member 1's implementation (`ddqn.py`, `hl_gauss.py`, `config.py`, `agent.py`, `t
 | [`ml_summarize.py`](ml_summarize.py) | Result tables: by test category, type-transfer matrix, era matrix, per level |
 | [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml) | Hyperparameters for all multi-level runs (**PENDING** values) |
 | [`run_multilevel.sh`](run_multilevel.sh) | Slurm launcher: one job per (experiment, seed) |
-| [`smoke_multilevel.sh`](smoke_multilevel.sh) | Pipeline test (works while hyperparameters are pending) and a timing/memory test |
+| [`smoke_multilevel.sh`](smoke_multilevel.sh) | Pipeline test (`LOCAL=1` without Slurm) and a timing/memory test |
+| [`setup_runpod.sh`](setup_runpod.sh) | One-time environment setup on a Linux GPU machine without Slurm |
+| [`run_multilevel_local.sh`](run_multilevel_local.sh) | Runs the experiments on one machine, `PARALLEL` at a time, in the background |
+| [`check_multilevel.sh`](check_multilevel.sh) | One status line per run: step, speed, latest eval, ETA |
 
 Each run writes to `results_multilevel/<experiment>_seed<N>/`:
 
@@ -118,14 +120,14 @@ Each run writes to `results_multilevel/<experiment>_seed<N>/`:
 Set up the environment as in [README_course.md](README_course.md). Then:
 
 ```bash
-# 0. Now (hyperparameters may still be pending)
+# 0. Checks and reference policies
 python ml_levels.py                      # print the split and experiments; runs the consistency checks
 bash smoke_multilevel.sh                 # pipeline test on the debug partition; look for "SMOKE OK"
 TIMING=1 bash smoke_multilevel.sh        # + timing/memory test, used to set HOURS_PER_M
 python ml_eval.py --reference random --games 5 --out results_multilevel_eval/reference.csv
 python ml_eval.py --reference scripted --out results_multilevel_eval/reference.csv
 
-# 1. Once the sweep is done: fill in config/multilevel/hparams.yaml, set status: final, commit
+# 1. Experiments on Slurm (Ibex); for Runpod see the next section
 DRY_RUN=1 bash run_multilevel.sh         # preview the 21 "must" jobs
 bash run_multilevel.sh                   # submit them (or EXPERIMENTS="s_run s_ath s_castle" for one phase)
 TIER=should bash run_multilevel.sh       # optional extras
@@ -136,6 +138,19 @@ python ml_summarize.py results_multilevel --by type                            #
 python ml_summarize.py results_multilevel --only era_early,era_late --by era   # Table C: era matrix
 python ml_eval.py <member1>/final.pt --name member1_hl_seed1 --levels heldout --out results_multilevel_eval/member1.csv
 ```
+
+## Running without Slurm (Runpod)
+
+```bash
+bash setup_runpod.sh                         # .venv with Python 3.13, course deps, sanity checks
+LOCAL=1 bash smoke_multilevel.sh             # pipeline test; look for "SMOKE OK"
+PARALLEL=12 bash run_multilevel_local.sh     # the 21 "must" runs, 12 at a time (about cores - 2), in the background
+bash check_multilevel.sh                     # status + ETA (also: tail -f logs/multilevel/launcher.log)
+TIER=should PARALLEL=4 bash run_multilevel_local.sh   # optional extras
+```
+
+The runs are CPU-bound (emulator + one gradient step per environment step), so the number of CPU cores sets how many
+can run at once. Re-running the launcher skips finished runs; an interrupted run restarts from step 0.
 
 ## Check first (each can quietly ruin runs)
 

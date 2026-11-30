@@ -1,23 +1,20 @@
 # =============================================================================
 # Hyperparameters for ALL multi-level experiments (ml_train.py).
 #
-# STATUS: WAITING FOR MEMBER 1'S HYPERPARAMETER SWEEP.
-#   ml_train.py and run_multilevel.sh refuse to start real runs while `status` is "pending".
-#   (Smoke tests with --smoke still work, using the placeholder values below.)
+# STATUS: FINAL. Taken from Member 1's from-scratch sweep (branch manar-exp, results_fromscratch/):
+#   one-at-a-time sweep around bins 51 / range [-70, 620] / sigma 0.75 / lr 2.5e-4 / eps_decay 0.99999,
+#   then the best values combined and confirmed with 3 seeds as "hlgauss_exp2" (lr 1e-4, sigma_ratio 1.5).
+#   Mean stages cleared over the last 5 evals: hlgauss_exp2 1.56 / 1.68 / 1.76 vs. baseline_exp2 (lr 1e-4)
+#   0.84 / 1.24 / 1.08. The baseline uses the same lr, matching baseline_exp2.
 #
-# When the sweep results arrive:
-#   1. replace every value marked PENDING with the chosen value
-#   2. set  status: final
-#   3. commit, then launch:  bash run_multilevel.sh
+# Caveat: the sweep was run in the single-start setting (start at 1-1, play on through the stages), not with
+# one-level episodes over many levels. See README_FULL_PLAN.md, Phase 5.
 #
 # Write small floats with a decimal point and a signed exponent (1.0e-4, not 1e-4); otherwise YAML reads them as
 # strings. ml_train.py also converts numeric strings as a safety net.
-#
-# Placeholders = the "paper defaults" Member 1's sweep varies around (num_bins 101, sigma_ratio 0.75,
-# range [-70, 620], eps_decay 0.99999) and the lr in Member 1's from-scratch configs.
 # =============================================================================
 
-status: pending          # pending | final
+status: final            # pending | final
 
 training:
   total_steps: 1_000_000          # per experiment, multiplied by steps_mult in ml_levels.py (gen_hl_long: x3)
@@ -34,7 +31,7 @@ multilevel:
 
 agent:
   gamma: 0.9
-  lr: 2.5e-4                      # PENDING (sweep: 1e-3 / 5e-4 / 1e-4)
+  lr: 1.0e-4                      # sweep winner (1e-3 / 5e-4 / 2.5e-4 / 1e-4)
   batch_size: 32
   buffer_capacity: 30_000
   min_buffer_size: 5_000
@@ -42,11 +39,11 @@ agent:
   sync_every: 2_000
   eps_start: 1.0                  # from scratch: full exploration (required, checked by ml_train.py)
   eps_end: 0.05
-  eps_decay: 0.99999              # PENDING (sweep: 0.99990 / 0.99995)
+  eps_decay: 0.99999              # kept in hlgauss_exp2 (0.9999 looked slightly better on 1 seed, not confirmed)
   grad_clip: 10.0
 
 hl_gauss:                         # used by HL-Gauss experiments; ignored by baseline experiments
-  num_bins: 101                   # PENDING (sweep: 21 / 101 / 201 / 401)
-  min_value: -70.0                # PENDING (range sweep)
-  max_value: 620.0                # PENDING (sweep: 200 / 400 / 620 / 900)
-  sigma_ratio: 0.75               # PENDING (sweep: 0.25 ... 2.0)
+  num_bins: 51                    # sweep base; kept in hlgauss_exp2
+  min_value: -70.0                # range sweep: [-70, 620] kept (covers traced targets ~[-64, 613])
+  max_value: 620.0
+  sigma_ratio: 1.5                # sweep winner (0.25 ... 2.0)
