@@ -46,3 +46,4 @@ hl_gauss:
   min_value: -70.0         # covers measured floor ~-64
   max_value: 620.0         # covers bootstrapped flag target ~613
   sigma_ratio: 0.75        # paper default; σ = 0.75 × 13.8 ≈ 10.4
+  use_cdf: false           # true → paper-exact CDF smoothing (hl_gauss_cdf.py)

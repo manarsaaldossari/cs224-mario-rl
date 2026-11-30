@@ -37,9 +37,12 @@ class HLGaussConfig:
     min_value: float = -10.0
     max_value: float = 600.0       # covers stage-clear TD targets (~518) with 15% headroom
     sigma_ratio: float = 0.75      # sigma = sigma_ratio × bin_width (paper: 0.75)
+    use_cdf: bool = False          # True → paper-exact CDF smoothing (hl_gauss_cdf.py)
 
     @property
     def bin_width(self) -> float:
+        if self.use_cdf:
+            return (self.max_value - self.min_value) / self.num_bins
         return (self.max_value - self.min_value) / (self.num_bins - 1)
 
     @property
@@ -81,6 +84,10 @@ def logits_to_q_values(logits: torch.Tensor, config: HLGaussConfig) -> torch.Ten
     Returns:
         q:       shape (batch, action_dim)
     """
+    if config.use_cdf:
+        from hl_gauss_cdf import logits_to_q_values_cdf
+        return logits_to_q_values_cdf(logits, config)
+
     centers = bin_centers(config, logits.device)                    # (num_bins,)
     probs = F.softmax(logits, dim=-1)                               # (batch, action_dim, num_bins)
     return (probs * centers).sum(dim=-1)                            # (batch, action_dim)
@@ -100,6 +107,10 @@ def compute_hl_gauss_loss(
     Returns:
         loss:  scalar (mean over batch)
     """
+    if config.use_cdf:
+        from hl_gauss_cdf import compute_hl_gauss_loss_cdf
+        return compute_hl_gauss_loss_cdf(logits, targets, config)
+
     # Clamp targets to bin range — out-of-range values produce near-zero gradients
     # (all Gaussian mass falls off every bin, yielding a near-uniform target distribution).
     targets = targets.clamp(config.min_value, config.max_value)
