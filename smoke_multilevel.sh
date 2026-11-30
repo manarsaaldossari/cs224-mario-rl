@@ -6,7 +6,7 @@
 #   TIMING=1 bash smoke_multilevel.sh      # also stage 2 (timing + memory, ~1 h)
 #   LOCAL=1 bash smoke_multilevel.sh       # run stage 1 directly (e.g. inside an interactive GPU session)
 #
-# Stage 1: the "smoke" experiment (1-1, 1-3, 2-4) for 3k steps with 3 eval levels. Checks the split self-checks,
+# Stage 1: the "smoke" experiment (1-1, 1-3, 2-4) and a Member 1 reproduction (train.py), 3k steps each. Checks the split self-checks,
 #   level sampling, training, per-level eval, logging, snapshots, reloading final.pt in ml_eval.py and verify.py,
 #   a reference policy, and ml_summarize.py.  Look for "SMOKE OK" at the end of the log.
 # Stage 2: gen_hl (15 training levels) for 5k steps with the FULL evaluation (29 levels + a full game) at
@@ -26,6 +26,7 @@ STAGE1=$(cat <<EOF
 set -e
 python ml_levels.py
 python ml_train.py --experiment smoke --seed 1 --smoke
+python ml_repro.py --experiment m1_hl --seed 1 --smoke --out-root ${OUT}
 python ml_eval.py ${OUT}/smoke_seed1/final.pt --levels 1-1,3-1 --max-steps 500 --out ${OUT}/eval_check.csv
 python ml_eval.py --reference scripted --levels 1-1 --max-steps 500 --out ${OUT}/eval_check.csv
 python verify.py ${OUT}/smoke_seed1/final.pt
@@ -55,7 +56,7 @@ sbatch <<EOF
 #SBATCH --job-name=ml_smoke
 #SBATCH --output=logs/multilevel/smoke_%j.out
 #SBATCH --error=logs/multilevel/smoke_%j.err
-#SBATCH --time=00:10:00
+#SBATCH --time=00:20:00
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=8G

@@ -48,6 +48,8 @@ The split is defined once, in [`ml_levels.py`](ml_levels.py), and checked automa
 
 | Phase | Experiment (`ml_levels.py` name) | Train levels | Loss | Tier |
 |---|---|---|---|---|
+| 1 | `m1_hl`: Member 1's final HL-Gauss model, **reproduced** | single start at 1-1 (reaches 1-1, 1-2) | HL-Gauss | must |
+| 1 | `m1_base`: Member 1's final baseline, **reproduced** | single start at 1-1 | baseline | must |
 | 1 | `s_run`: Run & Jump | 1-1, 1-2, 2-1, 3-2, 5-1, 5-2, 6-2 | HL-Gauss | must |
 | 1 | `s_ath`: Athletic | 1-3, 2-3, 3-3, 6-3 | HL-Gauss | must |
 | 1 | `s_castle`: Castle | 1-4, 2-4, 6-4 | HL-Gauss | must |
@@ -60,8 +62,9 @@ The split is defined once, in [`ml_levels.py`](ml_levels.py), and checked automa
 | 4 | `gen_base` | all 15 train levels | baseline | must |
 | 4 | `gen_hl_long` | all 15, 3× budget | HL-Gauss | should |
 
-- Each experiment runs with 3 seeds and 1M steps. The required ("must") runs total **21 jobs**.
+- Each experiment runs with 3 seeds and 1M steps. The required ("must") runs total **27 jobs**.
 - Phases 1 and 3 are independent and can run at the same time.
+- **Why reproduce Member 1's models?** Their checkpoints aren't available, but they are the single-level reference point for H1 and H5. `ml_repro.py` retrains them with Member 1's **unchanged** `train.py` and their exact final configs ([`config/member1_repro/`](config/member1_repro/), copied from `manar-exp`), then evaluates them per level like every other model. Their original logs are in [`results_member1_original/`](results_member1_original/), so the reproduction can be checked against them.
 
 **Why the era models?** Early and Late models get the same mix of level types. This separates "late levels are a new type" from "later worlds are just harder":
 
@@ -71,7 +74,7 @@ The split is defined once, in [`ml_levels.py`](ml_levels.py), and checked automa
 
 ## What "good" looks like
 
-A model should beat **both** a random policy and Member 1's single-level model **on the same unseen levels**. It does not need to clear every level.
+A model should beat **both** a random policy and Member 1's single-level model (`m1_hl`, reproduced) **on the same unseen levels**. It does not need to clear every level.
 
 - Poor on its **training** levels: the agent failed to learn.
 - Good on training levels, poor on **test** levels: the agent memorized layouts instead of generalizing.
@@ -96,6 +99,7 @@ Member 1's implementation (`ddqn.py`, `hl_gauss.py`, `config.py`, `agent.py`, `t
 |---|---|
 | [`ml_levels.py`](ml_levels.py) | The split, the type and era of each level, and every experiment's training levels. Self-checks for leakage. Pure Python. |
 | [`ml_train.py`](ml_train.py) | Trains one experiment and seed from scratch. One level per episode; the next level is the one with the fewest steps so far. Evaluates every level separately during training. |
+| [`ml_repro.py`](ml_repro.py) | Reproduces one of Member 1's models (`m1_hl`, `m1_base`) with their `train.py` and config, then evaluates its snapshots per level |
 | [`ml_eval.py`](ml_eval.py) | Per-level evaluation of any checkpoint (ours or Member 1's) and of reference policies (random, scripted run-and-jump) |
 | [`ml_summarize.py`](ml_summarize.py) | Result tables: by test category, type-transfer matrix, era matrix, per level |
 | [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml) | Hyperparameters for all multi-level runs (**PENDING** values) |
@@ -128,7 +132,7 @@ python ml_eval.py --reference random --games 5 --out results_multilevel_eval/ref
 python ml_eval.py --reference scripted --out results_multilevel_eval/reference.csv
 
 # 1. Experiments on Slurm (Ibex); for Runpod see the next section
-DRY_RUN=1 bash run_multilevel.sh         # preview the 21 "must" jobs
+DRY_RUN=1 bash run_multilevel.sh         # preview the 27 "must" jobs
 bash run_multilevel.sh                   # submit them (or EXPERIMENTS="s_run s_ath s_castle" for one phase)
 TIER=should bash run_multilevel.sh       # optional extras
 
@@ -136,7 +140,7 @@ TIER=should bash run_multilevel.sh       # optional extras
 python ml_summarize.py results_multilevel results_multilevel_eval              # Table A: by test category
 python ml_summarize.py results_multilevel --by type                            # Table B: type-transfer matrix
 python ml_summarize.py results_multilevel --only era_early,era_late --by era   # Table C: era matrix
-python ml_eval.py <member1>/final.pt --name member1_hl_seed1 --levels heldout --out results_multilevel_eval/member1.csv
+python ml_summarize.py results_multilevel --only m1_hl,m1_base,s_run,s_run_base,gen_hl,gen_base   # Table D
 ```
 
 ## Running without Slurm (Runpod)
@@ -144,7 +148,7 @@ python ml_eval.py <member1>/final.pt --name member1_hl_seed1 --levels heldout --
 ```bash
 bash setup_runpod.sh                         # .venv with Python 3.13, course deps, sanity checks
 LOCAL=1 bash smoke_multilevel.sh             # pipeline test; look for "SMOKE OK"
-PARALLEL=12 bash run_multilevel_local.sh     # the 21 "must" runs, 12 at a time (about cores - 2), in the background
+PARALLEL=12 bash run_multilevel_local.sh     # the 27 "must" runs, 12 at a time (about cores - 2), in the background
 bash check_multilevel.sh                     # status + ETA (also: tail -f logs/multilevel/launcher.log)
 TIER=should PARALLEL=4 bash run_multilevel_local.sh   # optional extras
 ```

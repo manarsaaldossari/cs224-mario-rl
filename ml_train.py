@@ -291,6 +291,7 @@ def train(cfg, ml: dict, out_dir: Path):
         log.close()
     evaluator.close()
     env.close()
+    (out_dir / "DONE").write_text("ok\n")          # launchers skip runs that have this marker
     print("Saved", (out_dir / "final.pt").resolve(), flush=True)
 
 

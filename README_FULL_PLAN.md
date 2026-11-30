@@ -151,18 +151,18 @@ The document trains on Worlds 1–2 only. I kept its core logic: originals in tr
 
 ### Phase 0: Preparation (before any GPU training)
 
-**0.1 Member 1's code and settings (done).** All multi-level hyperparameters live in [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml). Values marked PENDING wait for Member 1's sweep.
+**0.1 Member 1's code and settings (done).** All multi-level hyperparameters live in [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml). Values come from Member 1's finished sweep (`hlgauss_exp2`).
 
 | Setting | Value | Why it matters here |
 |---|---|---|
 | Baseline loss | SmoothL1 (`ddqn.py`) | |
-| HL-Gauss `v_min`, `v_max` | [-70, 620] (PENDING: range sweep) | Member 1 traced TD targets in about [-64, 613] when playing from 1-1. Our runs log the clipped fraction (`clip_low_frac`, `clip_high_frac` in `progress.csv`) to check that it also covers castles and later levels. |
-| Number of bins | 101 (PENDING) | Member 1 sweeps 21 / 101 / 201 / 401 |
-| σ / bin width | 0.75 (PENDING) | Paper default; Member 1 sweeps 0.25–2.0 |
+| HL-Gauss `v_min`, `v_max` | [-70, 620] (range sweep: little effect) | Member 1 traced TD targets in about [-64, 613] when playing from 1-1. Our runs log the clipped fraction (`clip_low_frac`, `clip_high_frac` in `progress.csv`) to check that it also covers castles and later levels. |
+| Number of bins | 51 | Member 1 swept 21 / 51 / 101 / 201 / 401 |
+| σ / bin width | **1.5** | Paper default 0.75; Member 1 swept 0.25–2.0, 1.5 best |
 | Reward | Course reward (gym-super-mario-bros style) plus a 500 bonus per stage cleared during training | One-level episodes keep the same reward, so the range should carry over |
 | γ, batch, buffer, sync | γ=0.9, batch 32, buffer 30k, sync 2000 | |
-| lr | 2.5e-4 (PENDING: sweep 1e-3 / 5e-4 / 1e-4) | |
-| **ε schedule** | **1.0** → 0.05, decay 0.99999 (PENDING: sweep 0.9999 / 0.99995) | `ml_train.py` refuses to run unless ε starts at 1.0 |
+| lr | **1e-4** (both losses) | Swept 1e-3 / 5e-4 / 2.5e-4 / 1e-4 |
+| **ε schedule** | **1.0** → 0.05, decay 0.99999 (swept 0.9999 / 0.99995) | `ml_train.py` refuses to run unless ε starts at 1.0 |
 | **Init** | **None (from scratch)** | Enforced by `ml_train.py` |
 | Total steps | 1M per experiment (×3 for `gen_hl_long`) | |
 | Member 1's setting | Start at 1-1 and play on through the stages (`one_stage: false`), evaluated on full games from 1-1 | Their sweep is tuned for this single-start setting; see the caveat in Phase 5 |
@@ -238,7 +238,7 @@ The document trains on Worlds 1–2 only. I kept its core logic: originals in tr
 |  | Run & Jump val/test | Athletic test | Castle test | Underwater (7-2) |
 |---|---|---|---|---|
 | Random policy | | | | |
-| Member 1 (single level) | | | | |
+| Member 1 (single level; `m1_hl` / `m1_base`, reproduced) | | | | |
 | S-Run | (in-type) | | | |
 | S-Ath | | (in-type) | | |
 | S-Castle | | | (in-type) | |
@@ -359,7 +359,7 @@ For H5, compare on the **same levels** where possible (the Run & Jump test level
 | Model | # train levels | Unseen: completion / progress | Novel enemy: completion / progress | Remake: completion / progress | Train levels: progress (gap) |
 |---|---|---|---|---|---|
 | Random policy | 0 | | | | |
-| Member 1 HL-Gauss | 1 | | | | |
+| `m1_hl` (Member 1 HL-Gauss, reproduced) | 1 | | | | |
 | S-Run / S-Ath / S-Castle | 7 / 4 / 3 | (own type only) | | | |
 | S-Run+Ath (opt.) | 11 | | | | |
 | E-Early / E-Late | 5 / 5 | | | | |

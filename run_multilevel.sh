@@ -3,7 +3,7 @@
 # Launch the multi-level experiments on Ibex (Slurm): one job per (experiment, seed).
 #
 # Usage:
-#   bash run_multilevel.sh                                   # every "must" experiment x seeds 1 2 3 (21 jobs)
+#   bash run_multilevel.sh                                   # every "must" run x seeds 1 2 3 (27 jobs)
 #   TIER=should bash run_multilevel.sh                       # must | should | could | all
 #   EXPERIMENTS="s_run s_ath s_castle" bash run_multilevel.sh   # explicit list (overrides TIER)
 #   SEEDS="1 2" bash run_multilevel.sh                       # default: 1 2 3
@@ -56,15 +56,23 @@ fi
 
 mkdir -p logs/multilevel
 n=0
-while read -r exp mult; do
+while read -r exp mult kind; do
     [ -z "$exp" ] && continue
     hours=$(( HOURS_PER_M * mult ))
     for seed in "${SEEDS[@]}"; do
         run="${exp}_seed${seed}"
+        if [ -f "results_multilevel/${run}/DONE" ]; then
+            echo "skip ${run} (finished)"
+            continue
+        fi
+        if [ "$kind" = repro ]; then
+            cmd="python ml_repro.py --experiment ${exp} --seed ${seed}"
+        else
+            cmd="python ml_train.py --experiment ${exp} --seed ${seed} ${FORCE:+--force} ${EXTRA_ARGS}"
+        fi
         n=$((n + 1))
         if [ -n "$DRY_RUN" ]; then
-            printf "[dry run] %-24s %3s h  python ml_train.py --experiment %s --seed %s %s %s\n" \
-                "$run" "$hours" "$exp" "$seed" "${FORCE:+--force}" "$EXTRA_ARGS"
+            printf "[dry run] %-24s %3s h  %s\n" "$run" "$hours" "$cmd"
             continue
         fi
         echo "Submitting ${run} (${hours} h)"
@@ -81,7 +89,7 @@ while read -r exp mult; do
 set -e
 cd "${REPO_DIR}"
 source "${VENV}/bin/activate"
-python ml_train.py --experiment ${exp} --seed ${seed} ${FORCE:+--force} ${EXTRA_ARGS}
+${cmd}
 EOF
     done
 done <<< "$LIST"

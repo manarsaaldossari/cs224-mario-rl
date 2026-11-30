@@ -88,7 +88,8 @@ def columns_for(mode):
     heldout = set(L.HELDOUT_LEVELS)
     if mode == "category":
         def own(level, exp):
-            return exp in L.EXPERIMENTS and level in L.EXPERIMENTS[exp]["train"]
+            known = exp in L.EXPERIMENTS or exp in L.REPRO
+            return known and level in L.spec(exp)["train"]
         return [("own_train", own)] + [(c, (lambda c: lambda lvl, e: L.category(lvl) == c)(c))
                                        for c in ("val", "unseen", "novel_enemy", "remake")]
     if mode == "type":
@@ -140,7 +141,8 @@ def summarize(rows, mode, step=None, only=None):
             comp = [at_step[lvl]["completed"] for lvl in levels]
             per_exp[exp][col].append((100 * sum(prog) / len(prog), 100 * sum(comp) / len(comp)))
 
-    order = [e for e in L.EXPERIMENTS if e in per_exp] + sorted(e for e in per_exp if e not in L.EXPERIMENTS)
+    known = list(L.REPRO) + list(L.EXPERIMENTS)
+    order = [e for e in known if e in per_exp] + sorted(e for e in per_exp if e not in known)
     table = []
     for exp in order:
         for col, _ in cols:

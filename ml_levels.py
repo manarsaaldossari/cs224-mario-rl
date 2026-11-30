@@ -8,7 +8,7 @@ This file is the single source of truth for:
 It is pure Python (no torch, no emulator), so the Slurm launcher can call it on a login node:
 
     python ml_levels.py                 # print the split and every experiment, run the consistency checks
-    python ml_levels.py --list must     # "name steps_mult" for one tier (must | should | could | all)
+    python ml_levels.py --list must     # "name steps_mult kind" for one tier (must | should | could | all)
 
 The reasons for each level's placement are in README_FULL_PLAN.md (sections 3 and 4).
 """
@@ -102,6 +102,22 @@ EXPERIMENTS = {
 }
 TIERS = ("must", "should", "could")
 
+# ---------------------------------------------------------------------------
+# Reproductions of Member 1's single-start models (their checkpoints are not available).
+# Trained by ml_repro.py with Member 1's train.py and their exact final configs (copied from branch manar-exp):
+# start at 1-1, play on through the stages until game over. These models only ever reach the first few
+# stages, all of which are in TRAIN, so every held-out level stays unseen. `train` lists the levels they
+# effectively train on (used for the "own_train" column).
+# ---------------------------------------------------------------------------
+REPRO = {
+    "m1_hl": dict(config="config/member1_repro/hlgauss_exp2.yaml", method="hlgauss", phase=1, tier="must",
+                  steps_mult=1, train=["1-1", "1-2"],
+                  note="Member 1's hlgauss_exp2 (single start 1-1), reproduced"),
+    "m1_base": dict(config="config/member1_repro/baseline_exp2.yaml", method="baseline", phase=1, tier="must",
+                    steps_mult=1, train=["1-1", "1-2"],
+                    note="Member 1's baseline_exp2 (single start 1-1), reproduced"),
+}
+
 
 def level_type(level: str) -> str:
     return LEVEL_INFO[level][0]
@@ -130,10 +146,17 @@ def category(level: str) -> str:
     return split(level)
 
 
-def experiments(tier: str = "all") -> list[str]:
-    """Experiment names of one tier (or every study experiment for 'all'), in plan order."""
-    return [name for name, e in EXPERIMENTS.items()
-            if e["tier"] in TIERS and (tier == "all" or e["tier"] == tier)]
+def experiments(tier: str = "all") -> list[tuple[str, str]]:
+    """(name, kind) of every run of one tier (or all tiers), reproductions first, then plan order.
+    kind: "repro" (ml_repro.py) or "ml" (ml_train.py)."""
+    runs = [(name, "repro") for name in REPRO] + [(name, "ml") for name in EXPERIMENTS]
+    return [(name, kind) for name, kind in runs
+            if spec(name)["tier"] in TIERS and (tier == "all" or spec(name)["tier"] == tier)]
+
+
+def spec(name: str) -> dict:
+    """Definition of a multi-level experiment or a reproduction."""
+    return EXPERIMENTS[name] if name in EXPERIMENTS else REPRO[name]
 
 
 def check() -> None:
@@ -147,7 +170,8 @@ def check() -> None:
             assert original in TRAIN, f"{remake} is trained on but its original {original} is held out"
         if original in HELDOUT_LEVELS:
             assert remake not in TRAIN, f"{original} is held out but its remake {remake} is trained on"
-    for name, e in EXPERIMENTS.items():
+    assert not set(REPRO) & set(EXPERIMENTS), "experiment and reproduction names must differ"
+    for name, e in {**EXPERIMENTS, **REPRO}.items():
         assert set(e["train"]) <= set(TRAIN), f"{name} trains on a non-train level"
         assert len(set(e["train"])) == len(e["train"]), f"{name} lists a level twice"
         assert e["method"] in ("hlgauss", "baseline"), f"{name}: unknown method"
@@ -167,7 +191,10 @@ def _print_overview() -> None:
     for name, levels in TEST.items():
         print(f"  test/{name:<12} {' '.join(levels)}")
     print(f"  excluded:         {' '.join(EXCLUDED)}")
-    print("\nExperiments")
+    print("\nReproductions of Member 1's models (ml_repro.py, single start 1-1)")
+    for name, e in REPRO.items():
+        print(f"  {name:<14} phase {e['phase']}  {e['tier']:<6} {e['method']:<8} x{e['steps_mult']}  {e['config']}")
+    print("\nMulti-level experiments (ml_train.py)")
     for name, e in EXPERIMENTS.items():
         print(f"  {name:<14} phase {e['phase']}  {e['tier']:<6} {e['method']:<8} x{e['steps_mult']}  "
               f"{len(e['train']):>2} levels: {' '.join(e['train'])}")
@@ -177,10 +204,10 @@ def _print_overview() -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--list", metavar="TIER", choices=TIERS + ("all",),
-                        help="print 'name steps_mult' for every experiment of this tier")
+                        help="print 'name steps_mult kind' for every run of this tier (kind: repro | ml)")
     args = parser.parse_args()
     if args.list:
-        for name in experiments(args.list):
-            print(name, EXPERIMENTS[name]["steps_mult"])
+        for name, kind in experiments(args.list):
+            print(name, spec(name)["steps_mult"], kind)
     else:
         _print_overview()
