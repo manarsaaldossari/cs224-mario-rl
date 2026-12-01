@@ -112,7 +112,7 @@ TIERS = ("must", "should", "could")
 REPRO = {
     "m1_hl": dict(config="config/member1_repro/hlgauss_cdf_exp2.yaml", method="hlgauss", phase=1, tier="must",
                   steps_mult=1, train=["1-1", "1-2"],
-                  note="Member 1's hlgauss_exp2 with CDF targets (= their exp2_cdf, single start 1-1)"),
+                  note="Member 1's hlgauss_exp2 with CDF targets and sigma_ratio 1.0 (single start 1-1)"),
     "m1_base": dict(config="config/member1_repro/baseline_exp2.yaml", method="baseline", phase=1, tier="must",
                     steps_mult=1, train=["1-1", "1-2"],
                     note="Member 1's baseline_exp2 (single start 1-1), reproduced"),

@@ -1,5 +1,6 @@
 # Member 1's final HL-Gauss configuration with paper-exact CDF targets, copied from branch manar-exp-cdf
-# (configs_generated/exp2_cdf/, = hlgauss_exp2 + use_cdf: true). Used by ml_repro.py for m1_hl; only seed and
+# (configs_generated/exp2_cdf/, = hlgauss_exp2 + use_cdf: true), with ONE change: sigma_ratio 1.0 instead of 1.5,
+# the value the team chose for all CDF runs, so the single-level reference uses the same HL-Gauss settings. Used by ml_repro.py for m1_hl; only seed and
 # output_dir are filled in per run.
 # =============================================================================
 # HL-Gauss DDQN — classification loss, trained FROM SCRATCH (no pretrained.pt)
@@ -48,5 +49,5 @@ hl_gauss:
   num_bins: 51             # best overnight: o01 (51 bins)
   min_value: -70.0         # covers measured floor ~-64
   max_value: 620.0         # covers bootstrapped flag target ~613
-  sigma_ratio: 1.50
+  sigma_ratio: 1.0          # team choice for the CDF runs (Member 1's exp2_cdf: 1.50)
   use_cdf: true

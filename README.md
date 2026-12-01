@@ -1,19 +1,19 @@
 # Multi-Level Generalization (Member 2): Short Version
 
-> ## ⏸️ Status: first round done; switching HL-Gauss to the paper-exact CDF version
+> ## ▶️ Status: second round (CDF version, sigma_ratio 1.0) running
 > - **Done:** all 30 "must" runs (10 experiments × 3 seeds) with the first HL-Gauss implementation (PDF targets).
 >   See [Results so far](#results-so-far-preliminary).
 > - **Changed:** HL-Gauss now uses the paper-exact CDF targets from branch `manar-exp-cdf` (`use_cdf: true`).
 >   The 21 HL-Gauss runs will be rerun, plus `gen_hl_long` (3M steps). The 9 baseline runs don't use HL-Gauss and are kept.
-> - **Waiting for:** confirmation that the hyperparameters below (tuned with the PDF version) suit the CDF version.
->   Until then `status: pending` in [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml) blocks training runs.
+> - **Hyperparameters for the CDF round (agreed by the team):** as below, with **sigma_ratio 1.0** (first round: 1.5).
+>   The first-round (PDF) runs are kept in [`results_multilevel_pdf/`](results_multilevel_pdf/).
 >
 > Hyperparameters (Member 1's 3-seed confirmed configuration `hlgauss_exp2`, from branch `manar-exp`):
 >
 > | Hyperparameter | Value | Swept |
 > |---|---|---|
 > | `hl_gauss.num_bins` | 51 | 21 / 51 / 101 / 201 / 401 |
-> | `hl_gauss.sigma_ratio` | **1.5** | 0.25 … 2.0 |
+> | `hl_gauss.sigma_ratio` | **1.0** (first round, PDF: 1.5) | 0.25 … 2.0 |
 > | `hl_gauss.min_value`, `max_value` | -70, 620 | ceiling 200 / 400 / 620 / 900 |
 > | `agent.lr` | **1e-4** (baseline too, as in `baseline_exp2`) | 1e-3 / 5e-4 / 2.5e-4 / 1e-4 |
 > | `agent.eps_decay` | 0.99999 | 0.9999 / 0.99995 / 0.99999 |
