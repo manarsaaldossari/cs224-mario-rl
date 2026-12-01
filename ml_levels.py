@@ -110,9 +110,9 @@ TIERS = ("must", "should", "could")
 # effectively train on (used for the "own_train" column).
 # ---------------------------------------------------------------------------
 REPRO = {
-    "m1_hl": dict(config="config/member1_repro/hlgauss_exp2.yaml", method="hlgauss", phase=1, tier="must",
+    "m1_hl": dict(config="config/member1_repro/hlgauss_cdf_exp2.yaml", method="hlgauss", phase=1, tier="must",
                   steps_mult=1, train=["1-1", "1-2"],
-                  note="Member 1's hlgauss_exp2 (single start 1-1), reproduced"),
+                  note="Member 1's hlgauss_exp2 with CDF targets (= their exp2_cdf, single start 1-1)"),
     "m1_base": dict(config="config/member1_repro/baseline_exp2.yaml", method="baseline", phase=1, tier="must",
                     steps_mult=1, train=["1-1", "1-2"],
                     note="Member 1's baseline_exp2 (single start 1-1), reproduced"),

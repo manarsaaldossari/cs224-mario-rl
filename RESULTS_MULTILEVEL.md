@@ -1,9 +1,15 @@
 # Multi-Level Generalization: Results (Member 2)
 
+> **Preliminary: HL-Gauss runs use the earlier PDF targets.** For correctness we are switching HL-Gauss to the
+> paper-exact CDF version (branch `manar-exp-cdf`, `use_cdf: true`) and will rerun the 21 HL-Gauss runs. The
+> baseline runs and the reference policies don't use HL-Gauss and stay as they are. The two versions give almost
+> identical targets, so the numbers should change only slightly, but treat the HL-Gauss rows below as provisional
+> until the rerun. The PDF runs are in [`results_multilevel_pdf/`](results_multilevel_pdf/).
+
 These are the 30 runs of the 10 "must" experiments: 3 seeds each, 1M steps each, from scratch. They use the final hyperparameters in [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml).
 
 - **Hardware:** one A100 80GB PCIe on Runpod, 10 runs at a time sharing the GPU through NVIDIA MPS. Each run took about 3–3.5 h; all 30 took about 10 h.
-- **Raw data:** `results_multilevel/<experiment>_seed<N>/`, with `progress.csv`, `eval_levels.csv`, `level_stats.csv` and `config.yaml`. The `final.pt` checkpoints are not in git because they are too large.
+- **Raw data:** `results_multilevel_pdf/<experiment>_seed<N>/` for the HL-Gauss runs (PDF version) and `results_multilevel/` for the baselines, with `progress.csv`, `eval_levels.csv`, `level_stats.csv` and `config.yaml`. The `final.pt` checkpoints are not in git because they are too large.
 - **Reproduce the tables:** see the commands at the end.
 
 **How to read the cells:** `progress ± std (completion)`.
@@ -98,8 +104,8 @@ The visual report is [reports/multilevel_report.html](reports/multilevel_report.
 ## Commands
 
 ```bash
-python ml_summarize.py results_multilevel results_multilevel_eval            # Table A (+ scripted reference; random is computed separately because its games are not greedy)
-python ml_summarize.py results_multilevel --by type                          # Table B
-python ml_summarize.py results_multilevel --only era_early,era_late --by era # Table C
-python ml_summarize.py results_multilevel --by level                         # per level
+python ml_summarize.py results_multilevel_pdf results_multilevel results_multilevel_eval   # Table A (+ scripted reference; random is computed separately because its games are not greedy)
+python ml_summarize.py results_multilevel_pdf results_multilevel --by type                          # Table B
+python ml_summarize.py results_multilevel_pdf results_multilevel --only era_early,era_late --by era # Table C
+python ml_summarize.py results_multilevel_pdf results_multilevel --by level                         # per level
 ```

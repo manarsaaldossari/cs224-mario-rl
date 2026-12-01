@@ -1,7 +1,11 @@
 # =============================================================================
 # Hyperparameters for ALL multi-level experiments (ml_train.py).
 #
-# STATUS: FINAL. Taken from Member 1's from-scratch sweep (branch manar-exp, results_fromscratch/):
+# STATUS: PENDING CONFIRMATION for the CDF version of HL-Gauss (use_cdf: true, paper-exact targets from branch
+#   manar-exp-cdf). The values below were tuned with the earlier PDF version; a teammate is checking whether they
+#   still suit the CDF version. Set 'status: final' once confirmed. Baseline runs do not depend on hl_gauss.
+#
+# Originally taken from Member 1's from-scratch sweep (branch manar-exp, results_fromscratch/):
 #   one-at-a-time sweep around bins 51 / range [-70, 620] / sigma 0.75 / lr 2.5e-4 / eps_decay 0.99999,
 #   then the best values combined and confirmed with 3 seeds as "hlgauss_exp2" (lr 1e-4, sigma_ratio 1.5).
 #   Mean stages cleared over the last 5 evals: hlgauss_exp2 1.56 / 1.68 / 1.76 vs. baseline_exp2 (lr 1e-4)
@@ -14,7 +18,7 @@
 # strings. ml_train.py also converts numeric strings as a safety net.
 # =============================================================================
 
-status: final            # pending | final
+status: pending          # pending | final   (pending: ml_train.py refuses to run without --force/--smoke)
 
 training:
   total_steps: 1_000_000          # per experiment, multiplied by steps_mult in ml_levels.py (gen_hl_long: x3)
@@ -46,4 +50,6 @@ hl_gauss:                         # used by HL-Gauss experiments; ignored by bas
   num_bins: 51                    # sweep base; kept in hlgauss_exp2
   min_value: -70.0                # range sweep: [-70, 620] kept (covers traced targets ~[-64, 613])
   max_value: 620.0
-  sigma_ratio: 1.5                # sweep winner (0.25 ... 2.0)
+  sigma_ratio: 1.5                # sweep winner (0.25 ... 2.0), tuned with the PDF version
+  use_cdf: true                   # paper-exact CDF targets (hl_gauss_cdf.py, branch manar-exp-cdf); false = PDF version
+                                  # CDF: 51 bins of width 690/51 = 13.53, centers -63.2 ... 613.2, sigma = 1.5 x 13.53 = 20.3

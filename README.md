@@ -1,8 +1,14 @@
 # Multi-Level Generalization (Member 2): Short Version
 
-> ## ▶️ Status: hyperparameters final, ready to run
-> Member 1's from-scratch sweep (branch `manar-exp`) is finished. We use its 3-seed confirmed configuration
-> `hlgauss_exp2` in [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml):
+> ## ⏸️ Status: first round done; switching HL-Gauss to the paper-exact CDF version
+> - **Done:** all 30 "must" runs (10 experiments × 3 seeds) with the first HL-Gauss implementation (PDF targets).
+>   See [Results so far](#results-so-far-preliminary).
+> - **Changed:** HL-Gauss now uses the paper-exact CDF targets from branch `manar-exp-cdf` (`use_cdf: true`).
+>   The 21 HL-Gauss runs will be rerun, plus `gen_hl_long` (3M steps). The 9 baseline runs don't use HL-Gauss and are kept.
+> - **Waiting for:** confirmation that the hyperparameters below (tuned with the PDF version) suit the CDF version.
+>   Until then `status: pending` in [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml) blocks training runs.
+>
+> Hyperparameters (Member 1's 3-seed confirmed configuration `hlgauss_exp2`, from branch `manar-exp`):
 >
 > | Hyperparameter | Value | Swept |
 > |---|---|---|
@@ -11,14 +17,38 @@
 > | `hl_gauss.min_value`, `max_value` | -70, 620 | ceiling 200 / 400 / 620 / 900 |
 > | `agent.lr` | **1e-4** (baseline too, as in `baseline_exp2`) | 1e-3 / 5e-4 / 2.5e-4 / 1e-4 |
 > | `agent.eps_decay` | 0.99999 | 0.9999 / 0.99995 / 0.99999 |
+> | `hl_gauss.use_cdf` | **true** (paper-exact CDF targets) | was the PDF version in the first round |
 >
 > The runs are executed on a single Runpod A100 pod (see [Running without Slurm](#running-without-slurm-runpod)).
 
 **More detail:**
 
+- [reports/multilevel_report.html](reports/multilevel_report.html): **visual report of the results so far** (download and open in a browser)
+- [RESULTS_MULTILEVEL.md](RESULTS_MULTILEVEL.md): **detailed results**: every table, the reproduction check, observations
 - [README_FULL_PLAN.md](README_FULL_PLAN.md): the full plan, with the reasoning behind every choice
 - [README_HLGAUSS.md](README_HLGAUSS.md): Member 1's HL-Gauss implementation
 - [README_course.md](README_course.md): the course setup
+
+## Results so far (preliminary)
+
+**Start here:** the short visual report, online at https://claude.ai/artifact/2ZJi8yYmUS6rRGoyEb3BqL or in the repo as
+[`reports/multilevel_report.html`](reports/multilevel_report.html). GitHub shows HTML as source, so download that file and open it in a browser. It covers:
+
+- the level split and the reason for each group
+- what each experiment asks
+- the results of every experiment, with charts, against a random and a scripted reference policy
+- what is still left
+
+For every table and the detailed observations, see [`RESULTS_MULTILEVEL.md`](RESULTS_MULTILEVEL.md).
+
+> **These numbers will change slightly.** The HL-Gauss runs in the report used the first (PDF) implementation of
+> the Gaussian targets. They are being rerun with the paper-exact CDF version. The two give almost identical targets
+> (they differ only near the ends of the value range), so we expect small changes, not different conclusions.
+> The baseline and reference-policy numbers will not change.
+
+Headline so far: trained on all 15 levels, HL-Gauss reaches 40% progress on the 12 test levels against 29% for the
+baseline (36% vs 15% on the never-seen Lakitu levels). A random policy reaches 23% and a scripted "run and jump"
+policy 33%. No model clears a test level within 1M steps.
 
 ## Goal
 
@@ -93,7 +123,9 @@ Report the **final checkpoint**, as mean ± std over 3 seeds, per test group and
 
 ## Code
 
-Member 1's implementation (`ddqn.py`, `hl_gauss.py`, `config.py`, `agent.py`, `train.py`) is **reused unchanged**. The new files are:
+Member 1's implementation (`ddqn.py`, `hl_gauss.py`, `config.py`, `agent.py`, `train.py`) is **reused unchanged**.
+`hl_gauss.py` and `hl_gauss_cdf.py` are taken from branch `manar-exp-cdf`, which adds the paper-exact CDF targets
+behind the `use_cdf` flag. The new files are:
 
 | File | What it does |
 |---|---|
@@ -102,14 +134,17 @@ Member 1's implementation (`ddqn.py`, `hl_gauss.py`, `config.py`, `agent.py`, `t
 | [`ml_repro.py`](ml_repro.py) | Reproduces one of Member 1's models (`m1_hl`, `m1_base`) with their `train.py` and config, then evaluates its snapshots per level |
 | [`ml_eval.py`](ml_eval.py) | Per-level evaluation of any checkpoint (ours or Member 1's) and of reference policies (random, scripted run-and-jump) |
 | [`ml_summarize.py`](ml_summarize.py) | Result tables: by test category, type-transfer matrix, era matrix, per level |
-| [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml) | Hyperparameters for all multi-level runs (**PENDING** values) |
+| [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml) | Hyperparameters for all multi-level runs (`use_cdf: true`; status pending confirmation) |
+| [`config/member1_repro/`](config/member1_repro/) | Member 1's configs for the reproduction. `m1_hl` now uses `hlgauss_cdf_exp2.yaml` (= their `exp2_cdf`); `hlgauss_exp2.yaml` is the PDF original |
+| [`reports/multilevel_report.html`](reports/multilevel_report.html) | Visual report of the first-round results |
 | [`run_multilevel.sh`](run_multilevel.sh) | Slurm launcher: one job per (experiment, seed) |
 | [`smoke_multilevel.sh`](smoke_multilevel.sh) | Pipeline test (`LOCAL=1` without Slurm) and a timing/memory test |
 | [`setup_runpod.sh`](setup_runpod.sh) | One-time environment setup on a Linux GPU machine without Slurm |
 | [`run_multilevel_local.sh`](run_multilevel_local.sh) | Runs the experiments on one machine, `PARALLEL` at a time, in the background |
 | [`check_multilevel.sh`](check_multilevel.sh) | One status line per run: step, speed, latest eval, ETA |
 
-Each run writes to `results_multilevel/<experiment>_seed<N>/`:
+Each run writes to `results_multilevel/<experiment>_seed<N>/`. The first-round HL-Gauss runs (PDF version) were
+moved to [`results_multilevel_pdf/`](results_multilevel_pdf/); the reference policies are in `results_multilevel_eval/`.
 
 | File | Contents |
 |---|---|

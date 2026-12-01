@@ -123,6 +123,9 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
     <span class="pill"><span class="dot" style="background:var(--c-novel)"></span>Left: the long generalist run (3M steps)</span>
     <span class="pill">Branch <code>multilevel-generalization</code></span>
   </div>
+  <div class="callout" style="border-left-color:var(--c-novel)">
+    <p><b>Preliminary numbers.</b> The HL-Gauss runs here used the first implementation of the Gaussian targets: the density evaluated at the bin centres (PDF). For correctness they will be rerun with the paper-exact version, the probability mass inside each bin (CDF, branch <code>manar-exp-cdf</code>). The two give almost identical targets except near the ends of the value range, so expect small changes to the HL-Gauss numbers, not different conclusions. Baseline and reference-policy numbers will not change.</p>
+  </div>
 </header>
 
 <section>
@@ -256,7 +259,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
   <div class="next">
     <div class="figtitle">The long generalist run: <code>gen_hl_long</code></div>
     <dl class="kv">
-      <dt>Same as</dt><dd><code>gen_hl</code>: all 15 training levels, HL-Gauss, same hyperparameters, 3 seeds</dd>
+      <dt>Same as</dt><dd><code>gen_hl</code>: all 15 training levels, HL-Gauss (CDF version), same hyperparameters, 3 seeds. It runs together with the CDF rerun of the 21 HL-Gauss runs.</dd>
       <dt>Budget</dt><dd><b>3M steps</b> (3× the other runs)</dd>
       <dt>Why 3M</dt><dd>1M steps over 15 levels is about 67k steps per level. 3M gives about 200k per level, the same per-level data as the 5-level era models (1M / 5) and between the run &amp; jump (143k) and athletic (250k) specialists. That makes the generalist comparable to the narrower models.</dd>
       <dt>Question</dt><dd>Is the generalist held back by <b>too little data per level</b>, or by <b>interference between levels</b>? If test progress rises with 3M, it's data. If it stays at about 40% while the training levels improve, it's interference or memorization, and that points to Mario-specific changes (a larger buffer, rewards for waiting) rather than more compute.</dd>
@@ -267,7 +270,7 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
 </section>
 
 <footer>
-  <div>Raw results: <code>results_multilevel/</code> and <code>results_multilevel_eval/</code> on branch <code>multilevel-generalization</code>. Tables: <code>RESULTS_MULTILEVEL.md</code>. Regenerate with <code>python ml_summarize.py results_multilevel results_multilevel_eval --by category|type|era|level</code>.</div>
+  <div>Raw results on branch <code>multilevel-generalization</code>: HL-Gauss runs (PDF version) in <code>results_multilevel_pdf/</code>, baselines in <code>results_multilevel/</code>, reference policies in <code>results_multilevel_eval/</code>. Detailed tables and observations: <code>RESULTS_MULTILEVEL.md</code>. Regenerate with <code>python ml_summarize.py results_multilevel_pdf results_multilevel results_multilevel_eval --by category|type|era|level</code>.</div>
   <div>All 30 trained checkpoints, including snapshots every 50k steps, are kept locally (not in git).</div>
 </footer>
 </main>

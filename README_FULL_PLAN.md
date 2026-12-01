@@ -7,7 +7,7 @@
 
 This is the **full plan**: the motivation and reasoning behind every choice. The one-page version, the current status and the commands to run the code are in [README.md](README.md). The core HL-Gauss implementation (Member 1) is documented in [README_HLGAUSS.md](README_HLGAUSS.md).
 
-> **Status:** code written; hyperparameters final (Member 1's sweep, `hlgauss_exp2`); runs on a Runpod A100 pod (see README.md).
+> **Status:** first round of all 30 "must" runs done (results: [RESULTS_MULTILEVEL.md](RESULTS_MULTILEVEL.md), [visual report](reports/multilevel_report.html)). HL-Gauss is being switched to the paper-exact CDF targets (`use_cdf: true`, branch `manar-exp-cdf`); the 21 HL-Gauss runs and `gen_hl_long` will be rerun once the hyperparameters are confirmed for the CDF version (see README.md).
 
 ---
 
@@ -428,7 +428,10 @@ For H5, compare on the **same levels** where possible (the Run & Jump test level
 - [x] Read Member 1's code; settings table (0.1) filled in; from scratch and ε start 1.0 enforced in code
 - [x] Member 1 reran baseline and HL-Gauss from scratch (pretrained-vs-scratch inconsistency settled)
 - [x] Multi-level training (`ml_train.py`), per-level evaluation (`ml_eval.py`), split and experiments (`ml_levels.py`), summaries (`ml_summarize.py`), Slurm launcher and smoke test
-- [x] Hyperparameters from Member 1's sweep (`hlgauss_exp2`: 51 bins, [-70, 620], σ ratio 1.5, lr 1e-4, ε decay 0.99999) in `config/multilevel/hparams.yaml`, `status: final`
+- [x] Hyperparameters from Member 1's sweep (`hlgauss_exp2`: 51 bins, [-70, 620], σ ratio 1.5, lr 1e-4, ε decay 0.99999) in `config/multilevel/hparams.yaml`
+- [x] First round: all 30 "must" runs with the PDF version of HL-Gauss, plus random and scripted reference policies
+- [ ] Confirm the hyperparameters for the CDF version (`use_cdf: true`), then set `status: final`
+- [ ] Rerun the 21 HL-Gauss runs with CDF targets, plus `gen_hl_long` (3M steps)
 - [ ] Agree on the split and the budget with the whole group
 - [ ] Smoke test (`bash smoke_multilevel.sh`) and timing test (`TIMING=1`) → set `HOURS_PER_M`
 - [ ] Sanity checks: determinism, castle completion, clip fractions, stall threshold, level lengths
