@@ -269,6 +269,44 @@ footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line)
   <p>Everything else in the "must" plan is done: the split, the reproduction of Member 1's models, the specialists, the era models, and the generalist vs baseline comparison, all with 3 seeds and reference policies. The only other planned item, a merged run &amp; jump + athletic model (<code>merge_run_ath</code>), was optional and hasn't been run.</p>
 </section>
 
+<section id="hyperparameters">
+  <h2><span class="secnum">6</span>Hyperparameters (to confirm for the CDF version)</h2>
+  <p>All multi-level runs use Member 1's <code>hlgauss_exp2</code> settings, which were tuned with the earlier PDF version of HL-Gauss. Before the rerun with the paper-exact CDF targets (<code>use_cdf: true</code>), we'd like a teammate to confirm they still suit the CDF version. They live in <code>config/multilevel/hparams.yaml</code>.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Setting</th><th style="text-align:left">Value</th><th style="text-align:left">Note</th></tr></thead>
+    <tbody>
+      <tr><td>HL-Gauss bins</td><td class="txt num">51</td><td class="txt">Sweep base, kept</td></tr>
+      <tr><td>HL-Gauss value range</td><td class="txt num">[-70, 620]</td><td class="txt">Covers traced TD targets of about [-64, 613]</td></tr>
+      <tr><td>sigma_ratio</td><td class="txt num">1.5</td><td class="txt">σ = 1.5 × bin width. Sweep winner over 0.25 … 2.0; the paper's default is 0.75</td></tr>
+      <tr><td>Targets</td><td class="txt"><b>CDF</b> (<code>use_cdf: true</code>)</td><td class="txt">Was PDF in the first round</td></tr>
+      <tr><td>Learning rate</td><td class="txt num">1e-4</td><td class="txt">The baseline uses the same</td></tr>
+      <tr><td>Discount γ</td><td class="txt num">0.9</td><td class="txt"></td></tr>
+      <tr><td>Batch size</td><td class="txt num">32</td><td class="txt"></td></tr>
+      <tr><td>Replay buffer</td><td class="txt num">30,000</td><td class="txt">Learning starts after 5,000 steps</td></tr>
+      <tr><td>Target network sync</td><td class="txt num">every 2,000 steps</td><td class="txt"></td></tr>
+      <tr><td>Gradient clip</td><td class="txt num">10</td><td class="txt"></td></tr>
+      <tr><td>Exploration ε</td><td class="txt num">1.0 → 0.05, decay 0.99999 per step</td><td class="txt">Reaches 0.05 at about 300k steps</td></tr>
+      <tr><td>Budget</td><td class="txt num">1M steps (3M for <code>gen_hl_long</code>)</td><td class="txt">From scratch, 3 seeds per experiment</td></tr>
+    </tbody>
+  </table></div>
+  <h3>What the switch to CDF changes</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th></th><th>PDF (first round)</th><th>CDF (rerun)</th></tr></thead>
+    <tbody>
+      <tr><td>Bin width</td><td class="num">690 / 50 = 13.80</td><td class="num">690 / 51 = 13.53</td></tr>
+      <tr><td>σ (1.5 × bin width)</td><td class="num">20.7</td><td class="num">20.3</td></tr>
+      <tr><td>Bin centres</td><td class="num">-70 … 620</td><td class="num">-63.2 … 613.2</td></tr>
+    </tbody>
+  </table></div>
+  <ul class="plain">
+    <li>Inside the value range the two versions give the same targets. They differ only within about 25 of the range ends.</li>
+    <li>The CDF version only reaches values up to 613.2. The highest TD targets seen were about 514 in multi-level training and about 613 in Member 1's single-level runs.</li>
+  </ul>
+  <div class="callout">
+    <p><b>Question for the team:</b> are these settings still suitable for the CDF version, or should sigma_ratio or the value range change before the rerun?</p>
+  </div>
+</section>
+
 <footer>
   <div>Raw results on branch <code>multilevel-generalization</code>: HL-Gauss runs (PDF version) in <code>results_multilevel_pdf/</code>, baselines in <code>results_multilevel/</code>, reference policies in <code>results_multilevel_eval/</code>. Detailed tables and observations: <code>RESULTS_MULTILEVEL.md</code>. Regenerate with <code>python ml_summarize.py results_multilevel_pdf results_multilevel results_multilevel_eval --by category|type|era|level</code>.</div>
   <div>All 30 trained checkpoints, including snapshots every 50k steps, are kept locally (not in git).</div>
