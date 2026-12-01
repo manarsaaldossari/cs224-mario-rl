@@ -1,7 +1,8 @@
 #!/bin/bash
 # =============================================================================
 # Run the multi-level experiments on ONE machine without Slurm (e.g. a Runpod pod), PARALLEL runs at a time.
-# All runs share the GPU; the bottleneck is CPU cores (emulator + Python loop), so PARALLEL ~ number of cores - 2.
+# All runs share the GPU through NVIDIA MPS (started automatically); each run then needs about one CPU core, so
+# PARALLEL defaults to the container's CPU quota.
 #
 #   PARALLEL=12 bash run_multilevel_local.sh             # every "must" run (27), 12 at a time, in the background
 #   TIER=should PARALLEL=6 bash run_multilevel_local.sh  # must | should | could | all
@@ -16,7 +17,13 @@
 
 set -e
 cd "$(dirname "$0")"
-PARALLEL=${PARALLEL:-$(( $(nproc) > 3 ? $(nproc) - 2 : 1 ))}
+# CPU cores actually available: containers (e.g. Runpod) report the host's cores in nproc, the quota is in cgroups.
+CPUS=$(nproc)
+if [ -r /sys/fs/cgroup/cpu.max ]; then
+    read -r quota period < /sys/fs/cgroup/cpu.max
+    [ "$quota" != max ] && CPUS=$(( quota / period ))
+fi
+PARALLEL=${PARALLEL:-$(( CPUS > 1 ? CPUS : 1 ))}     # with MPS each run uses about one core
 TIER=${TIER:-must}
 read -r -a SEEDS <<< "${SEEDS:-1 2 3}"
 PY=.venv/bin/python
@@ -58,6 +65,15 @@ fi
 
 # Many processes on one machine: keep each one single-threaded on the CPU side.
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+# NVIDIA MPS lets the parallel runs share the GPU concurrently instead of time-slicing between processes.
+# Measured on an A100 80GB PCIe with 10 HL-Gauss runs: ~30 steps/s per run without MPS, ~95 with. MPS=0 disables.
+if [ "${MPS:-1}" = 1 ] && command -v nvidia-cuda-mps-control >/dev/null 2>&1; then
+    export CUDA_MPS_PIPE_DIRECTORY=${CUDA_MPS_PIPE_DIRECTORY:-/tmp/nvidia-mps}
+    export CUDA_MPS_LOG_DIRECTORY=${CUDA_MPS_LOG_DIRECTORY:-/tmp/nvidia-log}
+    mkdir -p "$CUDA_MPS_PIPE_DIRECTORY" "$CUDA_MPS_LOG_DIRECTORY"
+    echo get_server_list | nvidia-cuda-mps-control >/dev/null 2>&1 || nvidia-cuda-mps-control -d
+    echo "NVIDIA MPS enabled (${CUDA_MPS_PIPE_DIRECTORY})"
+fi
 export ML_PY="$PY" ML_EXTRA="${FORCE:+--force} ${EXTRA_ARGS}"
 nohup xargs -P "$PARALLEL" -L 1 bash -c '
     run="$0_seed$1"

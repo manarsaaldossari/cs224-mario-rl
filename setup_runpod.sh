@@ -34,6 +34,8 @@ python ddqn.py
 python ml_levels.py
 
 echo ""
-echo "Machine: $(nproc) CPU cores, $(free -g | awk '/Mem:/ {print $2}') GB RAM"
+CPUS=$(nproc)
+if [ -r /sys/fs/cgroup/cpu.max ]; then read -r q p < /sys/fs/cgroup/cpu.max; [ "$q" != max ] && CPUS=$(( q / p )); fi
+echo "Container: ${CPUS} CPU cores available (host has $(nproc)); host RAM $(free -g | awk '/Mem:/ {print $2}') GB"
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
 echo "SETUP OK"
