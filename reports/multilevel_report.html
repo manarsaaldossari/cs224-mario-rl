@@ -1,0 +1,2435 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>Mario Multi-Level Results</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Press+Start+2P&display=swap">
+<style>
+/* Layout: one readable column (report), with wider figures; NES level codes as the one subject detail. */
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --fg: #15181d; --muted: #5a626e; --faint: #8a919c; --line: #e2e5ea;
+  --hl: #2a78d6; --base: #eb6834; --ref: #9aa1ab;
+  --c-train: #2a78d6; --c-val: #6250d6; --c-unseen: #1baf7a; --c-novel: #eda100; --c-remake: #e87ba4; --c-excl: #b9bec6;
+  --good: #1a7f4b;
+  --f-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --f-pixel: "Press Start 2P", "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111316; --surface: #1a1c20; --fg: #eceef1; --muted: #a6adb8; --faint: #7d8591; --line: #2d3137;
+  --hl: #3987e5; --base: #d95926; --ref: #6f7782;
+  --c-train: #3987e5; --c-val: #9085e9; --c-unseen: #199e70; --c-novel: #c98500; --c-remake: #d55181; --c-excl: #4a4f57;
+  --good: #4cc38a; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #111316; --surface: #1a1c20; --fg: #eceef1; --muted: #a6adb8; --faint: #7d8591; --line: #2d3137;
+  --hl: #3987e5; --base: #d95926; --ref: #6f7782;
+  --c-train: #3987e5; --c-val: #9085e9; --c-unseen: #199e70; --c-novel: #c98500; --c-remake: #d55181; --c-excl: #4a4f57;
+  --good: #4cc38a; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--f-body); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 72px; }
+main { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: clamp(28px, 5vw, 40px); font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 24px; font-weight: 600; }
+h3 { font-size: 17px; font-weight: 600; margin-top: 8px; }
+p { margin: 0; max-width: 68ch; }
+p.lead { font-size: 17px; color: var(--muted); }
+.eyebrow { font: 500 12px/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.secnum { font: 500 13px/1 var(--f-mono); color: var(--faint); margin-right: 8px; }
+ul.plain { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+code, .mono { font-family: var(--f-mono); font-size: 0.88em; }
+.num { font-variant-numeric: tabular-nums; }
+header.top { display: flex; flex-direction: column; gap: 14px; }
+.status { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface);
+  border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.findings { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.finding { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.finding .k { font: 600 22px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.finding p { font-size: 14px; color: var(--muted); }
+.figure { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.figure .cap { font-size: 13px; color: var(--muted); max-width: 80ch; }
+.figtitle { font: 600 15px/1.3 var(--f-display); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.swline { width: 16px; height: 2px; flex: none; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { padding: 8px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th { font: 500 12px/1.3 var(--f-body); color: var(--muted); background: var(--surface); }
+th:first-child, td:first-child { text-align: left; }
+td.txt { text-align: left; white-space: normal; min-width: 180px; }
+tr:last-child td { border-bottom: none; }
+tr.ref td { color: var(--muted); font-style: italic; }
+td .sd { color: var(--faint); font-size: 0.88em; }
+td.best { font-weight: 600; }
+.tag { display: inline-block; font: 500 11px/1 var(--f-mono); padding: 3px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); vertical-align: 1px; }
+.tag.hl { border-color: var(--hl); } .tag.base { border-color: var(--base); }
+/* level map */
+.map { display: grid; grid-template-columns: 70px repeat(4, minmax(0, 1fr)); gap: 6px; min-width: 520px; }
+.maphead { font: 500 12px/1 var(--f-mono); color: var(--faint); align-self: center; }
+.tile { border-radius: 6px; padding: 9px 9px 8px; border-top: 4px solid var(--cat); min-height: 74px; display: flex; flex-direction: column; gap: 4px;
+  background: color-mix(in oklab, var(--cat) 14%, var(--surface)); }
+.tile .code { font: 11px/1 var(--f-pixel); letter-spacing: 0.02em; }
+.tile .meta { font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+.tile.excl { background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--c-excl) 22%, var(--surface)) 0 6px, var(--surface) 6px 12px); }
+.split-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px 20px; }
+.split-notes div { display: flex; gap: 10px; min-width: 0; font-size: 14px; }
+.split-notes .sw { margin-top: 5px; }
+.split-notes b { font-weight: 600; }
+/* bars */
+.bars { display: grid; grid-template-columns: minmax(120px, 190px) minmax(0, 1fr) 70px; gap: 6px 12px; align-items: center; position: relative; }
+.bars .lab { font-size: 13px; overflow-wrap: anywhere; }
+.bars .lab small { color: var(--faint); display: block; font-size: 11.5px; line-height: 1.2; }
+.track { position: relative; height: 18px; }
+.bar { position: absolute; left: 0; top: 0; height: 18px; border-radius: 0 4px 4px 0; }
+.whisk { position: absolute; top: 8px; height: 2px; background: var(--fg); opacity: 0.45; }
+.refline { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 1px solid var(--faint); }
+.val { font: 500 13px/1 var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.axis { position: relative; height: 18px; font: 11px/1 var(--f-mono); color: var(--faint); }
+.axis span { position: absolute; transform: translateX(-50%); top: 4px; }
+.bars .hit { cursor: default; }
+/* heatmap */
+.heat td.cell { text-align: center; font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.heat td.own { outline: 2px solid var(--fg); outline-offset: -3px; border-radius: 3px; }
+/* charts */
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.panel { min-width: 0; position: relative; }
+.panel svg { width: 100%; height: auto; display: block; overflow: visible; }
+.panel .ptitle { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+svg text { fill: var(--muted); font: 11px var(--f-mono); }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 9px; font: 12px/1.45 var(--f-body); box-shadow: 0 4px 14px rgba(0,0,0,0.12); white-space: nowrap; z-index: 5; }
+.tip b { font-family: var(--f-mono); font-weight: 500; }
+.callout { border-left: 3px solid var(--hl); padding: 4px 0 4px 16px; display: flex; flex-direction: column; gap: 8px; }
+.next { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; font-size: 14px; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; min-width: 0; }
+footer { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 560px) { .bars { grid-template-columns: minmax(96px, 120px) minmax(0, 1fr) 48px; } body { font-size: 14.5px; } }
+@media (prefers-reduced-motion: no-preference) { .bar { transition: width .4s ease; } }
+</style>
+
+<main>
+<header class="top">
+  <div class="eyebrow">CS224 Mario RL · Member 2 · Multi-level generalization</div>
+  <h1>Multi-level generalization: results so far</h1>
+  <p class="lead">We trained HL-Gauss Double DQN from scratch on groups of Super Mario Bros levels and played every model on levels it never saw. This page covers the level split, the experiments, and their results.</p>
+  <div class="status">
+    <span class="pill"><span class="dot" style="background:var(--good)"></span>30 of 30 planned runs finished · 10 experiments × 3 seeds</span>
+    <span class="pill"><span class="dot" style="background:var(--c-novel)"></span>Left: the long generalist run (3M steps)</span>
+    <span class="pill">Branch <code>multilevel-generalization</code></span>
+  </div>
+</header>
+
+<section>
+  <h2>At a glance</h2>
+  <div class="findings">
+    <div class="finding"><div class="k num">40% vs 29%</div><p>Test-level progress of the 15-level model with <b>HL-Gauss</b> vs the same model with the baseline loss. It is the best model on unseen levels.</p></div>
+    <div class="finding"><div class="k num">36% vs 15%</div><p>The same pair on the three <b>Lakitu</b> levels, an enemy no model ever trained on. HL-Gauss helps most here.</p></div>
+    <div class="finding"><div class="k num">23% / 33%</div><p>A <b>random</b> policy and a scripted "<b>hold right and jump</b>" policy. Several models barely beat these, so read every number against them.</p></div>
+    <div class="finding"><div class="k num">0 of 12</div><p>Test levels cleared by any model. With 1M steps, models make progress on new levels but don't reach the flag.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="secnum">1</span>Setup</h2>
+  <ul class="plain">
+    <li><b>Agent.</b> Member 1's HL-Gauss Double DQN code, unchanged, with their final tuned config <code>hlgauss_exp2</code>: 51 bins over [-70, 620], σ = 1.5 × bin width, lr 1e-4, γ 0.9, replay buffer 30k, batch 32. Exploration ε decays from 1.0 to its 0.05 floor by step 300k. The <b>baseline</b> is the identical agent with the usual regression loss (SmoothL1) instead of HL-Gauss.</li>
+    <li><b>Budget.</b> Every model is trained from scratch for 1M environment steps, with 3 seeds. Numbers below are mean ± std over the seeds, at the final checkpoint.</li>
+    <li><b>Multi-level training.</b> Each episode plays one level. The next level is the one with the fewest training steps so far, so short episodes on hard levels don't starve those levels of data.</li>
+    <li><b>Evaluation.</b> Each of the 29 levels is played on its own: from its start, greedy actions, until the flag or the first death. <b>Progress</b> is how far Mario got as a share of the level's length. <b>Completion</b> is whether he reached the flag.</li>
+    <li><b>Member 1's models.</b> Their checkpoints weren't available, so we retrained both of their final models with their own code and config (single start at 1-1) and evaluated them the same way. That gives us the single-level reference point.</li>
+  </ul>
+  <p style="color:var(--muted);font-size:14px">Caveat: 19 of the 29 levels were never finished by any model, so their length is taken as the furthest point any model reached. Progress on those levels is therefore an approximation. It's good for comparing models, but not as an absolute "how far through the level".</p>
+</section>
+
+<section>
+  <h2><span class="secnum">2</span>The level split</h2>
+  <p>There is one split for every experiment, so all models are tested on the same levels. The 32 levels are grouped by world (row) and level number (column). Each tile shows the level's type.</p>
+  <div class="figure">
+    <div class="legend" id="maplegend"></div>
+    <div style="overflow-x:auto"><div class="map" id="map"></div></div>
+  </div>
+  <div class="split-notes">
+    <div><span class="sw" style="background:var(--c-train)"></span><span><b>Train (15).</b> Every main level type (run &amp; jump, athletic, castle, underwater) from both early and late worlds. A failure on a test level then can't be blamed on never having seen that type or era.</span></div>
+    <div><span class="sw" style="background:var(--c-val)"></span><span><b>Validation (2).</b> 3-1 (early) and 8-1 (late). Used only for decisions, so the test levels stay untouched.</span></div>
+    <div><span class="sw" style="background:var(--c-unseen)"></span><span><b>Test: unseen layout (5).</b> Known level types and enemies, new layouts. The plainest test of generalization.</span></div>
+    <div><span class="sw" style="background:var(--c-novel)"></span><span><b>Test: never-seen enemy (3).</b> Every Lakitu level (the cloud enemy that throws spinies) is held out. Tests robustness to something new.</span></div>
+    <div><span class="sw" style="background:var(--c-remake)"></span><span><b>Test: harder remake (4).</b> Later worlds reuse early layouts with more hazards. The original is in train, the remake in test: near transfer.</span></div>
+    <div><span class="sw" style="background:var(--c-excl)"></span><span><b>Excluded (3).</b> Maze castles 4-4, 7-4 and 8-4 loop forever unless you take one memorized route, which a frame-based agent can't know.</span></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="secnum">3</span>Experiments</h2>
+  <p>Each experiment changes only which levels are trained on (and, in three cases, the loss). Everything else is fixed.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Experiment</th><th style="text-align:left">Trained on</th><th style="text-align:left">Loss</th><th style="text-align:left">Question it answers</th></tr></thead>
+    <tbody>
+      <tr><td><code>m1_hl</code>, <code>m1_base</code></td><td class="txt">Single start at 1-1 (Member 1, reproduced)</td><td class="txt">both</td><td class="txt">How well does a one-level model generalize? Reference point for everything below.</td></tr>
+      <tr><td><code>s_run</code></td><td class="txt">7 run &amp; jump: 1-1 1-2 2-1 3-2 5-1 5-2 6-2</td><td class="txt">HL-Gauss</td><td class="txt" rowspan="3">Specialists: does skill on one level type carry over to other types?</td></tr>
+      <tr><td><code>s_ath</code></td><td class="txt">4 athletic: 1-3 2-3 3-3 6-3</td><td class="txt">HL-Gauss</td></tr>
+      <tr><td><code>s_castle</code></td><td class="txt">3 castle: 1-4 2-4 6-4</td><td class="txt">HL-Gauss</td></tr>
+      <tr><td><code>s_run_base</code></td><td class="txt">same 7 as <code>s_run</code></td><td class="txt">baseline</td><td class="txt">HL-Gauss vs baseline at 7 levels.</td></tr>
+      <tr><td><code>era_early</code></td><td class="txt">5 early: 1-1 2-1 3-2 1-3 2-4</td><td class="txt">HL-Gauss</td><td class="txt" rowspan="2">Same type mix, different worlds: do late levels need late training data, or are they just harder?</td></tr>
+      <tr><td><code>era_late</code></td><td class="txt">5 late: 5-1 5-2 6-2 6-3 6-4</td><td class="txt">HL-Gauss</td></tr>
+      <tr><td><code>gen_hl</code></td><td class="txt">all 15 train levels</td><td class="txt">HL-Gauss</td><td class="txt" rowspan="2">The generalist, and the paper's claim: HL-Gauss helps more when training is more varied.</td></tr>
+      <tr><td><code>gen_base</code></td><td class="txt">all 15 train levels</td><td class="txt">baseline</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2><span class="secnum">4</span>Results</h2>
+  <div class="figure">
+    <div class="figtitle">Progress on the 12 test levels, every model</div>
+    <div class="legend"><span><span class="sw" style="background:var(--hl)"></span>HL-Gauss</span><span><span class="sw" style="background:var(--base)"></span>Baseline loss</span><span><span class="sw" style="background:var(--ref)"></span>Reference policy (no learning)</span><span><span class="swline" style="background:var(--fg);opacity:.45"></span>± std over 3 seeds</span></div>
+    <div class="bars" id="rankbars"></div>
+    <div class="cap">Mean progress over the 12 test levels at the final checkpoint. The thin vertical lines mark the random (23%) and scripted (33%) policies. Hover a bar for details.</div>
+  </div>
+
+  <h3>4.1 Reproducing Member 1's models</h3>
+  <p>Before using the retrained single-level models as a reference, we checked them against Member 1's original training logs.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Model</th><th>Stages cleared, mean of last 5 evals (seed 1 / 2 / 3)</th><th>Mean</th><th>Final greedy game</th></tr></thead>
+    <tbody>
+      <tr><td>HL-Gauss, Member 1 original</td><td class="num">1.56 / 1.68 / 1.76</td><td class="num">1.67</td><td class="num">2 / 2 / 2 stages</td></tr>
+      <tr><td>HL-Gauss, reproduced</td><td class="num">1.68 / 1.68 / 1.68</td><td class="num">1.68</td><td class="num">2 / 2 / 2 stages</td></tr>
+      <tr><td>Baseline, Member 1 original</td><td class="num">0.84 / 1.24 / 1.08</td><td class="num">1.05</td><td class="num">1 / 2 / 1 stages</td></tr>
+      <tr><td>Baseline, reproduced</td><td class="num">1.16 / 1.00 / 1.20</td><td class="num">1.12</td><td class="num">1 / 1 / 1 stages</td></tr>
+    </tbody>
+  </table></div>
+  <p>The two match within seed noise, so <code>m1_hl</code> and <code>m1_base</code> stand in for Member 1's checkpoints. Even at one level, HL-Gauss generalizes better: 32% vs 20% on the test levels. The one-level baseline is the only model below the random policy.</p>
+
+  <h3>4.2 Specialists: does skill transfer across level types?</h3>
+  <div class="figure">
+    <div class="figtitle">Progress on held-out levels, by level type</div>
+    <div class="tablewrap" style="border:none"><table class="heat" id="heat"></table></div>
+    <div class="cap">Held-out = the 14 validation and test levels. Outlined cells: the specialist on its own type. Darker = further. Reference rows in italics.</div>
+  </div>
+  <ul class="plain">
+    <li><b>Specialists transfer best to their own type.</b> The athletic model reaches 78% on unseen athletic levels, the castle model 35% on unseen castles. The run &amp; jump specialist reaches only 14% on castles.</li>
+    <li><b>Run &amp; jump levels are the hardest to transfer to</b>, even for the run &amp; jump specialist (23%). Random play gets 17% there. Many held-out run levels are late-world (Lakitu levels, 7-1, 8-3, 8-1), which no specialist does well on.</li>
+    <li>The 15-level generalist is the best of all models on run levels (30%), and solid on athletic levels (62%) without being an athletic specialist.</li>
+  </ul>
+
+  <h3>4.3 Early vs late worlds</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Model</th><th>Own training levels</th><th>Early tests<br><span class="mono" style="font-weight:400">3-4 4-1 4-2 4-3</span></th><th>Late tests<br><span class="mono" style="font-weight:400">6-1 7-1 7-3 8-2 8-3</span></th><th>Remakes 5-3, 5-4</th></tr></thead>
+    <tbody id="eratable"></tbody>
+  </table></div>
+  <p>The early model beats the late model on the late test levels too (30% vs 20%). It also learned its own levels better (89% vs 73%). This supports <b>"later worlds are harder"</b> rather than <b>"later worlds need later-world training data"</b>. The late training levels seem harder to learn from in 1M steps, and that weaker learning carries over to the tests.</p>
+
+  <h3>4.4 The generalist and HL-Gauss vs baseline</h3>
+  <div class="figure">
+    <div class="figtitle">HL-Gauss advantage as training gets broader (test-level progress)</div>
+    <div class="legend"><span><span class="sw" style="background:var(--hl)"></span>HL-Gauss</span><span><span class="sw" style="background:var(--base)"></span>Baseline loss</span></div>
+    <div class="bars" id="breadth"></div>
+    <div class="cap">Same agent, same budget; only the loss differs within each pair. Reference lines: random 23%, scripted 33%.</div>
+  </div>
+  <ul class="plain">
+    <li><b>At 15 training levels, HL-Gauss is clearly better:</b> 40% vs 29% on the test levels and 36% vs 15% on Lakitu levels. This matches the paper's claim that the classification loss helps most when training is more varied.</li>
+    <li><b>The trend isn't monotonic.</b> At 7 run &amp; jump levels the two losses tie (27% vs 28%). The gap goes +12 → −1 → +11 points from 1 → 7 → 15 levels. With 3 seeds, the 7-level result could be noise or something specific to run levels.</li>
+    <li><b>Breadth trades training-level skill for generalization.</b> The generalist reaches only 64% on its own levels (7% cleared), against 70–98% for the narrower models. Yet it is the best model on test levels. With 1M steps split over 15 levels, each level got about 67k steps.</li>
+  </ul>
+  <div class="tablewrap"><table id="tableA"></table></div>
+  <p style="font-size:13px;color:var(--muted)">Cells: progress % ± std over seeds, with completion % in brackets where above 0. No model completed any validation or test level. "Own train" is each model's own training levels.</p>
+
+  <h3>4.5 Training curves of the generalist</h3>
+  <div class="figure">
+    <div class="legend"><span><span class="swline" style="background:var(--hl)"></span>gen_hl (HL-Gauss)</span><span><span class="swline" style="background:var(--base)"></span>gen_base (baseline)</span></div>
+    <div class="panels">
+      <div class="panel" id="curve-own"><div class="ptitle">Own 15 training levels</div></div>
+      <div class="panel" id="curve-test"><div class="ptitle">12 test levels</div></div>
+    </div>
+    <div class="cap">Mean over 3 seeds, evaluated every 50k steps. Exploration reaches its floor at 300k steps (dashed marker).</div>
+  </div>
+  <p>Progress on the training levels is still creeping up at 1M (from about 60% at 600k to 64%). Test progress stopped improving around 450–550k and has hovered around 31–43% since. More steps should help the training levels. Whether they also help on new levels is exactly what the remaining run tests.</p>
+</section>
+
+<section>
+  <h2><span class="secnum">5</span>What's left</h2>
+  <div class="next">
+    <div class="figtitle">The long generalist run: <code>gen_hl_long</code></div>
+    <dl class="kv">
+      <dt>Same as</dt><dd><code>gen_hl</code>: all 15 training levels, HL-Gauss, same hyperparameters, 3 seeds</dd>
+      <dt>Budget</dt><dd><b>3M steps</b> (3× the other runs)</dd>
+      <dt>Why 3M</dt><dd>1M steps over 15 levels is about 67k steps per level. 3M gives about 200k per level, the same per-level data as the 5-level era models (1M / 5) and between the run &amp; jump (143k) and athletic (250k) specialists. That makes the generalist comparable to the narrower models.</dd>
+      <dt>Question</dt><dd>Is the generalist held back by <b>too little data per level</b>, or by <b>interference between levels</b>? If test progress rises with 3M, it's data. If it stays at about 40% while the training levels improve, it's interference or memorization, and that points to Mario-specific changes (a larger buffer, rewards for waiting) rather than more compute.</dd>
+      <dt>Estimated cost</dt><dd>About 8–10 hours on one A100 pod (3 runs in parallel), about $18–22</dd>
+    </dl>
+  </div>
+  <p>Everything else in the "must" plan is done: the split, the reproduction of Member 1's models, the specialists, the era models, and the generalist vs baseline comparison, all with 3 seeds and reference policies. The only other planned item, a merged run &amp; jump + athletic model (<code>merge_run_ath</code>), was optional and hasn't been run.</p>
+</section>
+
+<footer>
+  <div>Raw results: <code>results_multilevel/</code> and <code>results_multilevel_eval/</code> on branch <code>multilevel-generalization</code>. Tables: <code>RESULTS_MULTILEVEL.md</code>. Regenerate with <code>python ml_summarize.py results_multilevel results_multilevel_eval --by category|type|era|level</code>.</div>
+  <div>All 30 trained checkpoints, including snapshots every 50k steps, are kept locally (not in git).</div>
+</footer>
+</main>
+
+<script>
+const D = {
+ "category": {
+  "cols": [
+   "own_train",
+   "val",
+   "unseen",
+   "novel_enemy",
+   "remake"
+  ],
+  "order": [
+   "m1_hl",
+   "m1_base",
+   "s_run",
+   "s_ath",
+   "s_castle",
+   "s_run_base",
+   "era_early",
+   "era_late",
+   "gen_hl",
+   "gen_base",
+   "ref_scripted"
+  ],
+  "cells": {
+   "m1_hl|own_train": [
+    84.03458821048191,
+    13.82798121086503,
+    66.66666666666667,
+    3
+   ],
+   "m1_hl|val": [
+    10.010973886981768,
+    0.39477090387840624,
+    0.0,
+    3
+   ],
+   "m1_hl|unseen": [
+    30.62290131422662,
+    2.043126000678712,
+    0.0,
+    3
+   ],
+   "m1_hl|novel_enemy": [
+    16.636294173626236,
+    1.8151182630929499,
+    0.0,
+    3
+   ],
+   "m1_hl|remake": [
+    44.43949377133426,
+    5.461284777490672,
+    0.0,
+    3
+   ],
+   "m1_base|own_train": [
+    72.69324053569545,
+    7.301140306533439,
+    50.0,
+    3
+   ],
+   "m1_base|val": [
+    9.632832552867487,
+    5.584516856441992,
+    0.0,
+    3
+   ],
+   "m1_base|unseen": [
+    20.244820843592905,
+    1.1186480016476408,
+    0.0,
+    3
+   ],
+   "m1_base|novel_enemy": [
+    13.420011650854057,
+    5.473474105301135,
+    0.0,
+    3
+   ],
+   "m1_base|remake": [
+    24.42723676161607,
+    8.732162890549708,
+    0.0,
+    3
+   ],
+   "s_run|own_train": [
+    69.81000088996423,
+    3.969357718190098,
+    23.80952380952381,
+    3
+   ],
+   "s_run|val": [
+    21.678755367327255,
+    7.354832025515311,
+    0.0,
+    3
+   ],
+   "s_run|unseen": [
+    24.709220039216234,
+    2.0911477551326585,
+    0.0,
+    3
+   ],
+   "s_run|novel_enemy": [
+    25.74507995262356,
+    7.540932300875698,
+    0.0,
+    3
+   ],
+   "s_run|remake": [
+    29.884432386727983,
+    9.106527113652035,
+    0.0,
+    3
+   ],
+   "s_ath|own_train": [
+    87.78839258745002,
+    8.355564994469496,
+    33.333333333333336,
+    3
+   ],
+   "s_ath|val": [
+    11.679165480131381,
+    2.751993195502992,
+    0.0,
+    3
+   ],
+   "s_ath|unseen": [
+    32.43777916669185,
+    6.8622452731838015,
+    0.0,
+    3
+   ],
+   "s_ath|novel_enemy": [
+    29.206477974615776,
+    15.073770601867402,
+    0.0,
+    3
+   ],
+   "s_ath|remake": [
+    53.100777366265014,
+    7.67050515996754,
+    0.0,
+    3
+   ],
+   "s_castle|own_train": [
+    97.91653345258123,
+    2.4126480082764195,
+    77.77777777777779,
+    3
+   ],
+   "s_castle|val": [
+    10.301744827813271,
+    1.3742557669708153,
+    0.0,
+    3
+   ],
+   "s_castle|unseen": [
+    37.65879916893374,
+    6.297270478894329,
+    0.0,
+    3
+   ],
+   "s_castle|novel_enemy": [
+    19.922273799667423,
+    7.3558152312356695,
+    0.0,
+    3
+   ],
+   "s_castle|remake": [
+    29.450036218268878,
+    7.141493782860326,
+    0.0,
+    3
+   ],
+   "s_run_base|own_train": [
+    67.40777173363502,
+    4.4462668860107835,
+    19.047619047619047,
+    3
+   ],
+   "s_run_base|val": [
+    25.091351183059913,
+    11.156199159068057,
+    0.0,
+    3
+   ],
+   "s_run_base|unseen": [
+    30.875217427990908,
+    5.55142079527701,
+    0.0,
+    3
+   ],
+   "s_run_base|novel_enemy": [
+    22.14386739209628,
+    6.516997104961078,
+    0.0,
+    3
+   ],
+   "s_run_base|remake": [
+    27.30968294192922,
+    9.876446826113172,
+    0.0,
+    3
+   ],
+   "era_early|own_train": [
+    88.64850522243978,
+    5.188748126070214,
+    40.0,
+    3
+   ],
+   "era_early|val": [
+    19.926894985899242,
+    8.13372766126258,
+    0.0,
+    3
+   ],
+   "era_early|unseen": [
+    33.73907222644821,
+    7.397442545808076,
+    0.0,
+    3
+   ],
+   "era_early|novel_enemy": [
+    23.52092429095563,
+    7.824748556380837,
+    0.0,
+    3
+   ],
+   "era_early|remake": [
+    52.1484484102283,
+    3.7411689500086633,
+    0.0,
+    3
+   ],
+   "era_late|own_train": [
+    72.80879989766758,
+    11.826163044468371,
+    26.666666666666668,
+    3
+   ],
+   "era_late|val": [
+    11.432611631068683,
+    1.7586872182406825,
+    0.0,
+    3
+   ],
+   "era_late|unseen": [
+    28.94359015490041,
+    4.221902879844768,
+    0.0,
+    3
+   ],
+   "era_late|novel_enemy": [
+    16.57687267517017,
+    3.254478188553659,
+    0.0,
+    3
+   ],
+   "era_late|remake": [
+    32.31172432402877,
+    10.331240922409291,
+    0.0,
+    3
+   ],
+   "gen_hl|own_train": [
+    64.38567811063741,
+    5.146236321848155,
+    6.666666666666667,
+    3
+   ],
+   "gen_hl|val": [
+    19.11287883207575,
+    2.489186706073712,
+    0.0,
+    3
+   ],
+   "gen_hl|unseen": [
+    34.8208868805234,
+    3.6600314560392473,
+    0.0,
+    3
+   ],
+   "gen_hl|novel_enemy": [
+    35.67176431176982,
+    17.423951911215717,
+    0.0,
+    3
+   ],
+   "gen_hl|remake": [
+    49.42873785345123,
+    3.7701286242228464,
+    0.0,
+    3
+   ],
+   "gen_base|own_train": [
+    51.26268030029983,
+    2.6045812026767456,
+    2.2222222222222223,
+    3
+   ],
+   "gen_base|val": [
+    21.22582139529618,
+    6.363656667582915,
+    0.0,
+    3
+   ],
+   "gen_base|unseen": [
+    23.031771979260792,
+    1.0522997450421574,
+    0.0,
+    3
+   ],
+   "gen_base|novel_enemy": [
+    15.463073550454434,
+    2.3062835901013976,
+    0.0,
+    3
+   ],
+   "gen_base|remake": [
+    47.37070865756746,
+    6.460509253194092,
+    0.0,
+    3
+   ],
+   "ref_scripted|val": [
+    22.26642487339933,
+    0.0,
+    0.0,
+    1
+   ],
+   "ref_scripted|unseen": [
+    34.36491685549138,
+    0.0,
+    0.0,
+    1
+   ],
+   "ref_scripted|novel_enemy": [
+    23.306562180698393,
+    0.0,
+    0.0,
+    1
+   ],
+   "ref_scripted|remake": [
+    39.16921027809135,
+    0.0,
+    0.0,
+    1
+   ]
+  }
+ },
+ "type": {
+  "cols": [
+   "run",
+   "athletic",
+   "castle",
+   "underwater"
+  ],
+  "order": [
+   "m1_hl",
+   "m1_base",
+   "s_run",
+   "s_ath",
+   "s_castle",
+   "s_run_base",
+   "era_early",
+   "era_late",
+   "gen_hl",
+   "gen_base",
+   "ref_scripted"
+  ],
+  "cells": {
+   "m1_hl|run": [
+    17.45147333037178,
+    2.716655639329427,
+    0.0,
+    3
+   ],
+   "m1_hl|athletic": [
+    63.56679852984169,
+    4.024050516347901,
+    0.0,
+    3
+   ],
+   "m1_hl|castle": [
+    27.159756278548446,
+    8.870778313254394,
+    0.0,
+    3
+   ],
+   "m1_hl|underwater": [
+    16.17161716171617,
+    7.77008440614345,
+    0.0,
+    3
+   ],
+   "m1_base|run": [
+    13.177556380698725,
+    3.316572759344132,
+    0.0,
+    3
+   ],
+   "m1_base|athletic": [
+    37.65055165247758,
+    3.660077349233015,
+    0.0,
+    3
+   ],
+   "m1_base|castle": [
+    3.4954678743731535,
+    1.005611717859897,
+    0.0,
+    3
+   ],
+   "m1_base|underwater": [
+    33.0957095709571,
+    27.324101848776348,
+    0.0,
+    3
+   ],
+   "s_run|run": [
+    22.577631595797737,
+    4.140893105972599,
+    0.0,
+    3
+   ],
+   "s_run|athletic": [
+    45.10804910789079,
+    8.304142435738694,
+    0.0,
+    3
+   ],
+   "s_run|castle": [
+    14.202323786098333,
+    10.07099732720076,
+    0.0,
+    3
+   ],
+   "s_run|underwater": [
+    19.326732673267326,
+    1.208407627912267,
+    0.0,
+    3
+   ],
+   "s_ath|run": [
+    22.66460619212296,
+    2.4778368138108218,
+    0.0,
+    3
+   ],
+   "s_ath|athletic": [
+    78.05953602414124,
+    15.900411292733864,
+    0.0,
+    3
+   ],
+   "s_ath|castle": [
+    25.241776748657205,
+    1.4226515472729482,
+    0.0,
+    3
+   ],
+   "s_ath|underwater": [
+    19.590759075907588,
+    1.4226221812328008,
+    0.0,
+    3
+   ],
+   "s_castle|run": [
+    19.560914981346194,
+    4.542214272864756,
+    0.0,
+    3
+   ],
+   "s_castle|athletic": [
+    47.22029570993006,
+    1.135575332826416,
+    0.0,
+    3
+   ],
+   "s_castle|castle": [
+    34.68617520118717,
+    2.0791757208065857,
+    0.0,
+    3
+   ],
+   "s_castle|underwater": [
+    18.943894389438945,
+    26.03207611199403,
+    0.0,
+    3
+   ],
+   "s_run_base|run": [
+    25.517455162392764,
+    1.8795238561978924,
+    0.0,
+    3
+   ],
+   "s_run_base|athletic": [
+    35.275626109706174,
+    3.960458820616811,
+    0.0,
+    3
+   ],
+   "s_run_base|castle": [
+    15.276516432361888,
+    11.191768030574082,
+    0.0,
+    3
+   ],
+   "s_run_base|underwater": [
+    39.709570957095714,
+    18.22016056159867,
+    0.0,
+    3
+   ],
+   "era_early|run": [
+    24.42319757991817,
+    4.5491532152507625,
+    0.0,
+    3
+   ],
+   "era_early|athletic": [
+    64.45327116927261,
+    1.430626475334463,
+    0.0,
+    3
+   ],
+   "era_early|castle": [
+    29.288742593414042,
+    6.990508663459368,
+    0.0,
+    3
+   ],
+   "era_early|underwater": [
+    40.382838283828384,
+    14.736736016702315,
+    0.0,
+    3
+   ],
+   "era_late|run": [
+    17.493664544601092,
+    2.7831288131662393,
+    0.0,
+    3
+   ],
+   "era_late|athletic": [
+    46.90098474341361,
+    10.977849116680423,
+    0.0,
+    3
+   ],
+   "era_late|castle": [
+    24.35354931960111,
+    0.7977976226436424,
+    0.0,
+    3
+   ],
+   "era_late|underwater": [
+    17.201320132013205,
+    24.986751382793962,
+    0.0,
+    3
+   ],
+   "gen_hl|run": [
+    30.377824780961557,
+    6.882236781859074,
+    0.0,
+    3
+   ],
+   "gen_hl|athletic": [
+    62.30337065641799,
+    4.780335602780109,
+    0.0,
+    3
+   ],
+   "gen_hl|castle": [
+    23.491255838742187,
+    0.17010040303710103,
+    0.0,
+    3
+   ],
+   "gen_hl|underwater": [
+    40.14521452145215,
+    18.100367535073644,
+    0.0,
+    3
+   ],
+   "gen_base|run": [
+    16.093917163961247,
+    2.6139111603918845,
+    0.0,
+    3
+   ],
+   "gen_base|athletic": [
+    62.69709908036825,
+    5.282514171206881,
+    0.0,
+    3
+   ],
+   "gen_base|castle": [
+    23.937123424038997,
+    2.5158465814065964,
+    0.0,
+    3
+   ],
+   "gen_base|underwater": [
+    28.765676567656765,
+    15.266046784494128,
+    0.0,
+    3
+   ],
+   "ref_scripted|run": [
+    26.03192683343379,
+    0.0,
+    0.0,
+    1
+   ],
+   "ref_scripted|athletic": [
+    42.49823718028479,
+    0.0,
+    0.0,
+    1
+   ],
+   "ref_scripted|castle": [
+    30.393996943116512,
+    0.0,
+    0.0,
+    1
+   ],
+   "ref_scripted|underwater": [
+    46.41584158415842,
+    0.0,
+    0.0,
+    1
+   ]
+  }
+ },
+ "era": {
+  "cols": [
+   "early",
+   "late",
+   "5-3/5-4"
+  ],
+  "order": [
+   "m1_hl",
+   "m1_base",
+   "s_run",
+   "s_ath",
+   "s_castle",
+   "s_run_base",
+   "era_early",
+   "era_late",
+   "gen_hl",
+   "gen_base",
+   "ref_scripted"
+  ],
+  "cells": {
+   "m1_hl|early": [
+    32.641764809173225,
+    4.577888256536426,
+    0.0,
+    3
+   ],
+   "m1_hl|late": [
+    22.737711468694116,
+    2.9236773433260677,
+    0.0,
+    3
+   ],
+   "m1_hl|5-3/5-4": [
+    60.1770652177346,
+    2.8105091744305004,
+    0.0,
+    3
+   ],
+   "m1_base|early": [
+    21.152966042600156,
+    2.2911349683908773,
+    0.0,
+    3
+   ],
+   "m1_base|late": [
+    13.328114820983616,
+    3.6348545157694616,
+    0.0,
+    3
+   ],
+   "m1_base|5-3/5-4": [
+    27.422469185357585,
+    1.5838377989850538,
+    0.0,
+    3
+   ],
+   "s_run|early": [
+    24.356550618467008,
+    1.5790710930203227,
+    0.0,
+    3
+   ],
+   "s_run|late": [
+    28.053860586053627,
+    7.543599673398414,
+    0.0,
+    3
+   ],
+   "s_run|5-3/5-4": [
+    31.64841576173015,
+    5.904144855425824,
+    0.0,
+    3
+   ],
+   "s_ath|early": [
+    35.52285299177947,
+    6.303008494029839,
+    0.0,
+    3
+   ],
+   "s_ath|late": [
+    35.034694774467425,
+    7.1152124545411635,
+    0.0,
+    3
+   ],
+   "s_ath|5-3/5-4": [
+    62.67789715350199,
+    1.8872217739232557,
+    0.0,
+    3
+   ],
+   "s_castle|early": [
+    39.385350727834016,
+    8.534473676779761,
+    0.0,
+    3
+   ],
+   "s_castle|late": [
+    26.37665801128003,
+    4.050549425405714,
+    0.0,
+    3
+   ],
+   "s_castle|5-3/5-4": [
+    28.746187379785642,
+    3.2940811218154393,
+    0.0,
+    3
+   ],
+   "s_run_base|early": [
+    29.643023886693275,
+    7.095490544085451,
+    0.0,
+    3
+   ],
+   "s_run_base|late": [
+    22.74569695294619,
+    7.838144669953877,
+    0.0,
+    3
+   ],
+   "s_run_base|5-3/5-4": [
+    29.018134907680253,
+    8.302336895452328,
+    0.0,
+    3
+   ],
+   "era_early|early": [
+    33.49743574856477,
+    8.765149633935053,
+    0.0,
+    3
+   ],
+   "era_early|late": [
+    30.01892306788857,
+    1.0614656613072224,
+    0.0,
+    3
+   ],
+   "era_early|5-3/5-4": [
+    61.69236551424541,
+    1.9092423561531116,
+    0.0,
+    3
+   ],
+   "era_late|early": [
+    30.025350606822688,
+    1.0008188126681752,
+    0.0,
+    3
+   ],
+   "era_late|late": [
+    20.282808735313182,
+    2.0172726166720603,
+    0.0,
+    3
+   ],
+   "era_late|5-3/5-4": [
+    42.48934993012889,
+    8.75806658784262,
+    0.0,
+    3
+   ],
+   "gen_hl|early": [
+    33.82228318880994,
+    4.495993345753158,
+    0.0,
+    3
+   ],
+   "gen_hl|late": [
+    36.87280664692176,
+    6.19542579628847,
+    0.0,
+    3
+   ],
+   "gen_hl|5-3/5-4": [
+    59.51814912021536,
+    0.3477374165799073,
+    0.0,
+    3
+   ],
+   "gen_base|early": [
+    27.567455563448416,
+    1.3842807514202233,
+    0.0,
+    3
+   ],
+   "gen_base|late": [
+    18.275662190633593,
+    3.055423478583272,
+    0.0,
+    3
+   ],
+   "gen_base|5-3/5-4": [
+    60.30855270165936,
+    1.7225495433245563,
+    0.0,
+    3
+   ],
+   "ref_scripted|early": [
+    29.872481572271052,
+    0.0,
+    0.0,
+    1
+   ],
+   "ref_scripted|late": [
+    29.06382309250747,
+    0.0,
+    0.0,
+    1
+   ],
+   "ref_scripted|5-3/5-4": [
+    43.59811429806874,
+    0.0,
+    0.0,
+    1
+   ]
+  }
+ },
+ "split": {
+  "cols": [
+   "train",
+   "val",
+   "test"
+  ],
+  "order": [
+   "m1_hl",
+   "m1_base",
+   "s_run",
+   "s_ath",
+   "s_castle",
+   "s_run_base",
+   "era_early",
+   "era_late",
+   "gen_hl",
+   "gen_base",
+   "ref_scripted"
+  ],
+  "cells": {
+   "m1_hl|train": [
+    38.00299999600526,
+    2.472906097513302,
+    8.88888888888889,
+    3
+   ],
+   "m1_hl|val": [
+    10.010973886981768,
+    0.39477090387840624,
+    0.0,
+    3
+   ],
+   "m1_hl|test": [
+    31.731780348112398,
+    2.1792575305138504,
+    0.0,
+    3
+   ],
+   "m1_base|train": [
+    25.416530113370587,
+    2.8938537373374036,
+    6.666666666666667,
+    3
+   ],
+   "m1_base|val": [
+    9.632832552867487,
+    5.584516856441992,
+    0.0,
+    3
+   ],
+   "m1_base|test": [
+    19.932757184749246,
+    3.153535692026912,
+    0.0,
+    3
+   ],
+   "s_run|train": [
+    44.618335226878514,
+    1.2270157251193414,
+    11.111111111111112,
+    3
+   ],
+   "s_run|val": [
+    21.678755367327255,
+    7.354832025515311,
+    0.0,
+    3
+   ],
+   "s_run|test": [
+    26.69325580007198,
+    3.3787803777415335,
+    0.0,
+    3
+   ],
+   "s_ath|train": [
+    34.619402686996196,
+    1.668881490388946,
+    8.88888888888889,
+    3
+   ],
+   "s_ath|val": [
+    11.679165480131381,
+    2.751993195502992,
+    0.0,
+    3
+   ],
+   "s_ath|test": [
+    38.51761993519722,
+    4.216963362476243,
+    0.0,
+    3
+   ],
+   "s_castle|train": [
+    34.77680623608425,
+    4.976943514680555,
+    15.555555555555557,
+    3
+   ],
+   "s_castle|val": [
+    10.301744827813271,
+    1.3742557669708153,
+    0.0,
+    3
+   ],
+   "s_castle|test": [
+    30.488413509728872,
+    4.0701657896076355,
+    0.0,
+    3
+   ],
+   "s_run_base|train": [
+    43.377770780380935,
+    3.207142714340155,
+    8.88888888888889,
+    3
+   ],
+   "s_run_base|val": [
+    25.091351183059913,
+    11.156199159068057,
+    0.0,
+    3
+   ],
+   "s_run_base|test": [
+    27.503868423663352,
+    6.604093417685306,
+    0.0,
+    3
+   ],
+   "era_early|train": [
+    43.68134761962809,
+    2.102277557523019,
+    13.333333333333334,
+    3
+   ],
+   "era_early|val": [
+    19.926894985899242,
+    8.13372766126258,
+    0.0,
+    3
+   ],
+   "era_early|test": [
+    37.32099397050176,
+    1.790586539454472,
+    0.0,
+    3
+   ],
+   "era_late|train": [
+    42.48841440894688,
+    4.326191194646034,
+    8.88888888888889,
+    3
+   ],
+   "era_late|val": [
+    11.432611631068683,
+    1.7586872182406825,
+    0.0,
+    3
+   ],
+   "era_late|test": [
+    26.974622174677304,
+    2.4923986085409697,
+    0.0,
+    3
+   ],
+   "gen_hl|train": [
+    64.38567811063741,
+    5.146236321848155,
+    6.666666666666667,
+    3
+   ],
+   "gen_hl|val": [
+    19.11287883207575,
+    2.489186706073712,
+    0.0,
+    3
+   ],
+   "gen_hl|test": [
+    39.902889895977616,
+    5.359722294467772,
+    0.0,
+    3
+   ],
+   "gen_base|train": [
+    51.26268030029983,
+    2.6045812026767456,
+    2.2222222222222223,
+    3
+   ],
+   "gen_base|val": [
+    21.22582139529618,
+    6.363656667582915,
+    0.0,
+    3
+   ],
+   "gen_base|test": [
+    29.252576264828093,
+    1.9580145390327246,
+    0.0,
+    3
+   ],
+   "ref_scripted|train": [
+    23.09711497927664,
+    0.0,
+    0.0,
+    1
+   ],
+   "ref_scripted|val": [
+    22.26642487339933,
+    0.0,
+    0.0,
+    1
+   ],
+   "ref_scripted|test": [
+    33.20175932765979,
+    0.0,
+    0.0,
+    1
+   ]
+  }
+ },
+ "provisional": [
+  "1-3",
+  "2-1",
+  "2-2",
+  "3-1",
+  "3-4",
+  "4-1",
+  "4-2",
+  "4-3",
+  "5-3",
+  "5-4",
+  "6-1",
+  "6-2",
+  "6-3",
+  "7-1",
+  "7-2",
+  "7-3",
+  "8-1",
+  "8-2",
+  "8-3"
+ ],
+ "n_levels": 29,
+ "curves": {
+  "gen_hl": [
+   {
+    "step": 0.0,
+    "test": 13.98715736280254,
+    "test_sd": 9.910058561587121,
+    "own": 8.383244191679319,
+    "n": 3
+   },
+   {
+    "step": 50000.0,
+    "test": 24.692623862937733,
+    "test_sd": 5.411029814583764,
+    "own": 19.09928514399999,
+    "n": 3
+   },
+   {
+    "step": 100000.0,
+    "test": 28.078769822200183,
+    "test_sd": 1.529845227353207,
+    "own": 24.430745059582012,
+    "n": 3
+   },
+   {
+    "step": 150000.0,
+    "test": 28.268769331876104,
+    "test_sd": 4.381618221036874,
+    "own": 32.05773712100187,
+    "n": 3
+   },
+   {
+    "step": 200000.0,
+    "test": 32.50407009053919,
+    "test_sd": 3.728683989707737,
+    "own": 36.917357080330476,
+    "n": 3
+   },
+   {
+    "step": 250000.0,
+    "test": 33.622102088824015,
+    "test_sd": 2.337844326436765,
+    "own": 40.703401264564114,
+    "n": 3
+   },
+   {
+    "step": 300000.0,
+    "test": 35.351745166841425,
+    "test_sd": 3.3063056019404926,
+    "own": 46.760675814105845,
+    "n": 3
+   },
+   {
+    "step": 350000.0,
+    "test": 33.60046217042529,
+    "test_sd": 6.52047147329454,
+    "own": 50.64648811946438,
+    "n": 3
+   },
+   {
+    "step": 400000.0,
+    "test": 36.093314655562786,
+    "test_sd": 8.037809154821048,
+    "own": 51.26918129397037,
+    "n": 3
+   },
+   {
+    "step": 450000.0,
+    "test": 38.566497433898746,
+    "test_sd": 6.40679069177165,
+    "own": 53.58446928302306,
+    "n": 3
+   },
+   {
+    "step": 500000.0,
+    "test": 41.03789136463951,
+    "test_sd": 4.623017518984161,
+    "own": 54.27379227971704,
+    "n": 3
+   },
+   {
+    "step": 550000.0,
+    "test": 43.30654576120414,
+    "test_sd": 3.3917059369306015,
+    "own": 56.915559912938285,
+    "n": 3
+   },
+   {
+    "step": 600000.0,
+    "test": 38.3396775384276,
+    "test_sd": 8.832727427068008,
+    "own": 59.952492528604985,
+    "n": 3
+   },
+   {
+    "step": 650000.0,
+    "test": 39.18089034071144,
+    "test_sd": 0.019996830405777852,
+    "own": 60.17851065962358,
+    "n": 3
+   },
+   {
+    "step": 700000.0,
+    "test": 37.80548545991149,
+    "test_sd": 6.07384984041491,
+    "own": 59.729937435271644,
+    "n": 3
+   },
+   {
+    "step": 750000.0,
+    "test": 37.26365304951029,
+    "test_sd": 3.852038822484407,
+    "own": 66.71630309408961,
+    "n": 3
+   },
+   {
+    "step": 800000.0,
+    "test": 32.116251227683414,
+    "test_sd": 2.1627857526270695,
+    "own": 64.49382736759165,
+    "n": 3
+   },
+   {
+    "step": 850000.0,
+    "test": 37.88133672606619,
+    "test_sd": 5.250581607120594,
+    "own": 60.36344420873925,
+    "n": 3
+   },
+   {
+    "step": 900000.0,
+    "test": 31.306695375756522,
+    "test_sd": 2.998317544309197,
+    "own": 59.888134116829235,
+    "n": 3
+   },
+   {
+    "step": 950000.0,
+    "test": 36.77314870908248,
+    "test_sd": 2.540042442665635,
+    "own": 62.26236549932826,
+    "n": 3
+   },
+   {
+    "step": 1000000.0,
+    "test": 39.902889895977616,
+    "test_sd": 5.359722294467772,
+    "own": 64.38567811063741,
+    "n": 3
+   }
+  ],
+  "gen_base": [
+   {
+    "step": 0.0,
+    "test": 13.305288830311248,
+    "test_sd": 9.371587484284197,
+    "own": 8.061381360890147,
+    "n": 3
+   },
+   {
+    "step": 50000.0,
+    "test": 30.19942134934601,
+    "test_sd": 4.142935916697282,
+    "own": 16.299531401943323,
+    "n": 3
+   },
+   {
+    "step": 100000.0,
+    "test": 25.78558464060643,
+    "test_sd": 2.2027814537092,
+    "own": 22.407827346920794,
+    "n": 3
+   },
+   {
+    "step": 150000.0,
+    "test": 31.566458618369026,
+    "test_sd": 3.3653342191191378,
+    "own": 25.91685784528745,
+    "n": 3
+   },
+   {
+    "step": 200000.0,
+    "test": 30.372776006020235,
+    "test_sd": 3.629011119033783,
+    "own": 29.420020604526133,
+    "n": 3
+   },
+   {
+    "step": 250000.0,
+    "test": 29.61969253940582,
+    "test_sd": 1.9109186754581187,
+    "own": 30.861869462122,
+    "n": 3
+   },
+   {
+    "step": 300000.0,
+    "test": 34.98025885742668,
+    "test_sd": 1.2940293825979388,
+    "own": 37.412326147925036,
+    "n": 3
+   },
+   {
+    "step": 350000.0,
+    "test": 31.24906049759991,
+    "test_sd": 3.5593601940221165,
+    "own": 35.982109741757725,
+    "n": 3
+   },
+   {
+    "step": 400000.0,
+    "test": 28.11639956302261,
+    "test_sd": 1.6970733728833467,
+    "own": 40.677337726601685,
+    "n": 3
+   },
+   {
+    "step": 450000.0,
+    "test": 32.141056825775195,
+    "test_sd": 4.806123264129182,
+    "own": 41.29208967385158,
+    "n": 3
+   },
+   {
+    "step": 500000.0,
+    "test": 33.994399882300435,
+    "test_sd": 2.294480679827565,
+    "own": 40.15485454824002,
+    "n": 3
+   },
+   {
+    "step": 550000.0,
+    "test": 33.542628397559874,
+    "test_sd": 0.1496800678174369,
+    "own": 41.468696202219284,
+    "n": 3
+   },
+   {
+    "step": 600000.0,
+    "test": 34.38461107856921,
+    "test_sd": 3.3266067794050027,
+    "own": 42.09996698797491,
+    "n": 3
+   },
+   {
+    "step": 650000.0,
+    "test": 32.24373326214579,
+    "test_sd": 1.6413009617040732,
+    "own": 50.8678747531338,
+    "n": 3
+   },
+   {
+    "step": 700000.0,
+    "test": 27.60080487661052,
+    "test_sd": 1.489337703047801,
+    "own": 53.0097079467848,
+    "n": 3
+   },
+   {
+    "step": 750000.0,
+    "test": 32.28674279519672,
+    "test_sd": 1.9557096916804662,
+    "own": 48.241384147968354,
+    "n": 3
+   },
+   {
+    "step": 800000.0,
+    "test": 33.06318694722409,
+    "test_sd": 3.1096204887515984,
+    "own": 46.27288639501821,
+    "n": 3
+   },
+   {
+    "step": 850000.0,
+    "test": 33.06177007408471,
+    "test_sd": 5.415067228135229,
+    "own": 51.71447888882542,
+    "n": 3
+   },
+   {
+    "step": 900000.0,
+    "test": 32.17780581846804,
+    "test_sd": 0.5210763587918976,
+    "own": 48.624978390794105,
+    "n": 3
+   },
+   {
+    "step": 950000.0,
+    "test": 35.20938987027787,
+    "test_sd": 3.2089916476205156,
+    "own": 47.812115621001446,
+    "n": 3
+   },
+   {
+    "step": 1000000.0,
+    "test": 29.252576264828093,
+    "test_sd": 1.9580145390327246,
+    "own": 51.26268030029983,
+    "n": 3
+   }
+  ],
+  "m1_hl": [
+   {
+    "step": 100000.0,
+    "test": 12.893536459233344,
+    "test_sd": 6.219477873162732,
+    "own": 29.051987767584095,
+    "n": 3
+   },
+   {
+    "step": 200000.0,
+    "test": 22.438854142364292,
+    "test_sd": 5.823648559474946,
+    "own": 49.57291996203733,
+    "n": 3
+   },
+   {
+    "step": 300000.0,
+    "test": 28.976006058626734,
+    "test_sd": 11.675085778917856,
+    "own": 70.97437519772224,
+    "n": 3
+   },
+   {
+    "step": 400000.0,
+    "test": 29.3573476043006,
+    "test_sd": 2.52053910151281,
+    "own": 68.9022461246441,
+    "n": 3
+   },
+   {
+    "step": 500000.0,
+    "test": 25.45942656409098,
+    "test_sd": 3.6607700250544055,
+    "own": 81.96773173046505,
+    "n": 3
+   },
+   {
+    "step": 600000.0,
+    "test": 28.96589076660531,
+    "test_sd": 4.565355258545768,
+    "own": 88.10503005378045,
+    "n": 3
+   },
+   {
+    "step": 700000.0,
+    "test": 32.72410826837882,
+    "test_sd": 2.662333440237973,
+    "own": 87.19814404724242,
+    "n": 3
+   },
+   {
+    "step": 800000.0,
+    "test": 32.88844501530587,
+    "test_sd": 2.479632182658812,
+    "own": 80.60740272065802,
+    "n": 3
+   },
+   {
+    "step": 900000.0,
+    "test": 31.510325741037708,
+    "test_sd": 1.7829524258524827,
+    "own": 76.57914162184962,
+    "n": 3
+   },
+   {
+    "step": 1000000.0,
+    "test": 31.731780348112398,
+    "test_sd": 2.1792575305138504,
+    "own": 84.03458821048191,
+    "n": 3
+   }
+  ],
+  "m1_base": [
+   {
+    "step": 100000.0,
+    "test": 26.379182994331533,
+    "test_sd": 4.636414514940336,
+    "own": 27.955288410840453,
+    "n": 3
+   },
+   {
+    "step": 200000.0,
+    "test": 24.325877740430972,
+    "test_sd": 3.0414408578666836,
+    "own": 35.24201202151218,
+    "n": 3
+   },
+   {
+    "step": 300000.0,
+    "test": 27.125374704958933,
+    "test_sd": 8.368836815246611,
+    "own": 38.02066856480017,
+    "n": 3
+   },
+   {
+    "step": 400000.0,
+    "test": 28.42610306361811,
+    "test_sd": 4.703598041927468,
+    "own": 68.20626384055679,
+    "n": 3
+   },
+   {
+    "step": 500000.0,
+    "test": 24.04456003033177,
+    "test_sd": 2.5810368971972384,
+    "own": 59.43794157966888,
+    "n": 3
+   },
+   {
+    "step": 600000.0,
+    "test": 28.103664932999028,
+    "test_sd": 6.682555202897131,
+    "own": 74.53337551407782,
+    "n": 3
+   },
+   {
+    "step": 700000.0,
+    "test": 21.297427979396307,
+    "test_sd": 2.61708684443233,
+    "own": 76.12569861858061,
+    "n": 3
+   },
+   {
+    "step": 800000.0,
+    "test": 22.82204336401884,
+    "test_sd": 3.415566667139504,
+    "own": 70.45766107771802,
+    "n": 3
+   },
+   {
+    "step": 900000.0,
+    "test": 27.43440782062414,
+    "test_sd": 7.016860075240819,
+    "own": 79.15216703574818,
+    "n": 3
+   },
+   {
+    "step": 1000000.0,
+    "test": 19.932757184749246,
+    "test_sd": 3.153535692026912,
+    "own": 72.69324053569545,
+    "n": 3
+   }
+  ],
+  "s_run": [
+   {
+    "step": 0.0,
+    "test": 13.98715736280254,
+    "test_sd": 9.910058561587121,
+    "own": 5.695199050362388,
+    "n": 3
+   },
+   {
+    "step": 50000.0,
+    "test": 24.93822931446537,
+    "test_sd": 4.565103373483672,
+    "own": 15.90825269991254,
+    "n": 3
+   },
+   {
+    "step": 100000.0,
+    "test": 25.109871674149616,
+    "test_sd": 2.875335466455202,
+    "own": 24.866435775719467,
+    "n": 3
+   },
+   {
+    "step": 150000.0,
+    "test": 28.835097406226293,
+    "test_sd": 6.941240882598059,
+    "own": 27.07875060690328,
+    "n": 3
+   },
+   {
+    "step": 200000.0,
+    "test": 34.07517599849272,
+    "test_sd": 2.983599780540835,
+    "own": 36.84150036263501,
+    "n": 3
+   },
+   {
+    "step": 250000.0,
+    "test": 31.69554686677621,
+    "test_sd": 1.0842691722189284,
+    "own": 40.25461833602335,
+    "n": 3
+   },
+   {
+    "step": 300000.0,
+    "test": 32.599971323607086,
+    "test_sd": 3.206578256109974,
+    "own": 54.75344694225611,
+    "n": 3
+   },
+   {
+    "step": 350000.0,
+    "test": 29.528657130809236,
+    "test_sd": 3.3777420837498915,
+    "own": 50.91967950793234,
+    "n": 3
+   },
+   {
+    "step": 400000.0,
+    "test": 34.420750023446146,
+    "test_sd": 4.044954799706798,
+    "own": 62.71519706655247,
+    "n": 3
+   },
+   {
+    "step": 450000.0,
+    "test": 30.721634313781816,
+    "test_sd": 3.6044738311294404,
+    "own": 64.60358132996734,
+    "n": 3
+   },
+   {
+    "step": 500000.0,
+    "test": 30.07299814607445,
+    "test_sd": 1.1841094540317743,
+    "own": 63.37814280207493,
+    "n": 3
+   },
+   {
+    "step": 550000.0,
+    "test": 33.39027391373457,
+    "test_sd": 1.0666185676280537,
+    "own": 67.30654787120277,
+    "n": 3
+   },
+   {
+    "step": 600000.0,
+    "test": 31.692894941899127,
+    "test_sd": 2.437717679311252,
+    "own": 69.11606662185584,
+    "n": 3
+   },
+   {
+    "step": 650000.0,
+    "test": 32.08934254148005,
+    "test_sd": 2.0926561626163385,
+    "own": 65.49178843395131,
+    "n": 3
+   },
+   {
+    "step": 700000.0,
+    "test": 29.242970717201008,
+    "test_sd": 1.2609831193448404,
+    "own": 66.12593753836082,
+    "n": 3
+   },
+   {
+    "step": 750000.0,
+    "test": 30.797354791981856,
+    "test_sd": 3.015250919862782,
+    "own": 63.23493819806765,
+    "n": 3
+   },
+   {
+    "step": 800000.0,
+    "test": 30.770357875029646,
+    "test_sd": 1.80201781322205,
+    "own": 70.82294642045902,
+    "n": 3
+   },
+   {
+    "step": 850000.0,
+    "test": 29.2143538657143,
+    "test_sd": 4.595472116528845,
+    "own": 69.21234336454631,
+    "n": 3
+   },
+   {
+    "step": 900000.0,
+    "test": 30.60716341178728,
+    "test_sd": 4.200767373477805,
+    "own": 68.8975545504302,
+    "n": 3
+   },
+   {
+    "step": 950000.0,
+    "test": 28.556816434727455,
+    "test_sd": 5.529660690871151,
+    "own": 70.03733383441933,
+    "n": 3
+   },
+   {
+    "step": 1000000.0,
+    "test": 26.69325580007198,
+    "test_sd": 3.3787803777415335,
+    "own": 69.81000088996423,
+    "n": 3
+   }
+  ],
+  "s_run_base": [
+   {
+    "step": 0.0,
+    "test": 13.305288830311248,
+    "test_sd": 9.371587484284197,
+    "own": 5.820710613139636,
+    "n": 3
+   },
+   {
+    "step": 50000.0,
+    "test": 21.518367546474227,
+    "test_sd": 1.9984662469680743,
+    "own": 13.363419725885649,
+    "n": 3
+   },
+   {
+    "step": 100000.0,
+    "test": 24.50951419611631,
+    "test_sd": 2.8557973081170096,
+    "own": 17.86155998533323,
+    "n": 3
+   },
+   {
+    "step": 150000.0,
+    "test": 26.04739168436512,
+    "test_sd": 1.5202455356911506,
+    "own": 19.298694497527702,
+    "n": 3
+   },
+   {
+    "step": 200000.0,
+    "test": 27.2293622349125,
+    "test_sd": 5.520274529946614,
+    "own": 26.715847322034005,
+    "n": 3
+   },
+   {
+    "step": 250000.0,
+    "test": 30.04264801639484,
+    "test_sd": 6.206309876726644,
+    "own": 28.539308063470145,
+    "n": 3
+   },
+   {
+    "step": 300000.0,
+    "test": 27.01174140093202,
+    "test_sd": 1.3515058695477273,
+    "own": 36.8662907109291,
+    "n": 3
+   },
+   {
+    "step": 350000.0,
+    "test": 26.814452601384037,
+    "test_sd": 2.790555830274225,
+    "own": 39.28390568229316,
+    "n": 3
+   },
+   {
+    "step": 400000.0,
+    "test": 29.72155513270118,
+    "test_sd": 1.9713849525866256,
+    "own": 39.35609811266831,
+    "n": 3
+   },
+   {
+    "step": 450000.0,
+    "test": 25.814998674471436,
+    "test_sd": 2.204993766112772,
+    "own": 44.19634934602194,
+    "n": 3
+   },
+   {
+    "step": 500000.0,
+    "test": 26.038736640394564,
+    "test_sd": 4.994364289123649,
+    "own": 52.79719173715717,
+    "n": 3
+   },
+   {
+    "step": 550000.0,
+    "test": 29.57059682721042,
+    "test_sd": 7.109297094356613,
+    "own": 50.553010055751486,
+    "n": 3
+   },
+   {
+    "step": 600000.0,
+    "test": 31.89527057260868,
+    "test_sd": 4.403602646973903,
+    "own": 57.06382507330363,
+    "n": 3
+   },
+   {
+    "step": 650000.0,
+    "test": 32.586962236586075,
+    "test_sd": 3.791883487990895,
+    "own": 56.661182953921546,
+    "n": 3
+   },
+   {
+    "step": 700000.0,
+    "test": 29.412327598221577,
+    "test_sd": 2.0941307618119147,
+    "own": 60.842617032156966,
+    "n": 3
+   },
+   {
+    "step": 750000.0,
+    "test": 29.076224040848885,
+    "test_sd": 1.763343464789886,
+    "own": 63.419544483038315,
+    "n": 3
+   },
+   {
+    "step": 800000.0,
+    "test": 28.94737654123074,
+    "test_sd": 4.3113417141549935,
+    "own": 65.09401526905651,
+    "n": 3
+   },
+   {
+    "step": 850000.0,
+    "test": 26.553439911090265,
+    "test_sd": 2.5184948602605943,
+    "own": 57.92466812854685,
+    "n": 3
+   },
+   {
+    "step": 900000.0,
+    "test": 24.17198963137351,
+    "test_sd": 2.3500311189988867,
+    "own": 61.221210820395434,
+    "n": 3
+   },
+   {
+    "step": 950000.0,
+    "test": 31.318241041679425,
+    "test_sd": 1.6073201221128113,
+    "own": 58.56259037098909,
+    "n": 3
+   },
+   {
+    "step": 1000000.0,
+    "test": 27.503868423663352,
+    "test_sd": 6.604093417685306,
+    "own": 67.40777173363502,
+    "n": 3
+   }
+  ]
+ },
+ "levels": {
+  "1-1": [
+   "run",
+   "early",
+   "train",
+   null
+  ],
+  "1-2": [
+   "run",
+   "early",
+   "train",
+   null
+  ],
+  "1-3": [
+   "athletic",
+   "early",
+   "train",
+   null
+  ],
+  "1-4": [
+   "castle",
+   "early",
+   "train",
+   null
+  ],
+  "2-1": [
+   "run",
+   "early",
+   "train",
+   null
+  ],
+  "2-2": [
+   "underwater",
+   "early",
+   "train",
+   null
+  ],
+  "2-3": [
+   "athletic",
+   "early",
+   "train",
+   null
+  ],
+  "2-4": [
+   "castle",
+   "early",
+   "train",
+   null
+  ],
+  "3-1": [
+   "run",
+   "early",
+   "val",
+   null
+  ],
+  "3-2": [
+   "run",
+   "early",
+   "train",
+   null
+  ],
+  "3-3": [
+   "athletic",
+   "early",
+   "train",
+   null
+  ],
+  "3-4": [
+   "castle",
+   "early",
+   "unseen",
+   null
+  ],
+  "4-1": [
+   "run",
+   "early",
+   "novel_enemy",
+   null
+  ],
+  "4-2": [
+   "run",
+   "early",
+   "unseen",
+   null
+  ],
+  "4-3": [
+   "athletic",
+   "early",
+   "unseen",
+   null
+  ],
+  "4-4": [
+   "maze",
+   "early",
+   "excluded",
+   null
+  ],
+  "5-1": [
+   "run",
+   "late",
+   "train",
+   null
+  ],
+  "5-2": [
+   "run",
+   "late",
+   "train",
+   null
+  ],
+  "5-3": [
+   "athletic",
+   "late",
+   "remake",
+   "1-3"
+  ],
+  "5-4": [
+   "castle",
+   "late",
+   "remake",
+   "2-4"
+  ],
+  "6-1": [
+   "run",
+   "late",
+   "novel_enemy",
+   null
+  ],
+  "6-2": [
+   "run",
+   "late",
+   "train",
+   null
+  ],
+  "6-3": [
+   "athletic",
+   "late",
+   "train",
+   null
+  ],
+  "6-4": [
+   "castle",
+   "late",
+   "train",
+   "1-4"
+  ],
+  "7-1": [
+   "run",
+   "late",
+   "unseen",
+   null
+  ],
+  "7-2": [
+   "underwater",
+   "late",
+   "remake",
+   "2-2"
+  ],
+  "7-3": [
+   "athletic",
+   "late",
+   "remake",
+   "2-3"
+  ],
+  "7-4": [
+   "maze",
+   "late",
+   "excluded",
+   null
+  ],
+  "8-1": [
+   "run",
+   "late",
+   "val",
+   null
+  ],
+  "8-2": [
+   "run",
+   "late",
+   "novel_enemy",
+   null
+  ],
+  "8-3": [
+   "run",
+   "late",
+   "unseen",
+   null
+  ],
+  "8-4": [
+   "maze",
+   "late",
+   "excluded",
+   null
+  ]
+ }
+}
+;
+const REF = {"test": 23.40244780703388, "cat": {"val": 12.906697604190313, "unseen": 23.716217934937198, "novel_enemy": 19.028439755790377, "remake": 26.290741185587354}, "type": {"run": 17.317505873569335, "athletic": 34.53705832262252, "castle": 22.075476438479498, "underwater": 20.34059405940594}, "era": {"early": 23.671473753638338, "late": 19.21032079497943}, "remake53": 34.87564031777506};
+const NAMES = { m1_hl: "Member 1, 1 level", m1_base: "Member 1, 1 level", s_run: "Run & jump (7)", s_run_base: "Run & jump (7)",
+  s_ath: "Athletic (4)", s_castle: "Castle (3)", era_early: "Early worlds (5)", era_late: "Late worlds (5)",
+  gen_hl: "All 15 levels", gen_base: "All 15 levels", ref_scripted: "Scripted run & jump", ref_random: "Random" };
+const LOSS = { m1_base: "base", s_run_base: "base", gen_base: "base", ref_scripted: "ref", ref_random: "ref" };
+const loss = e => LOSS[e] || "hl";
+const color = e => ({ hl: "var(--hl)", base: "var(--base)", ref: "var(--ref)" })[loss(e)];
+const cell = (t, e, c) => t.cells[e + "|" + c];
+const r0 = x => Math.round(x);
+const el = (tag, attrs = {}, html = "") => { const n = document.createElement(tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (html) n.innerHTML = html; return n; };
+const tip = el("div", { class: "tip", hidden: "" }); document.body.appendChild(tip);
+function showTip(ev, html) { tip.innerHTML = html; tip.hidden = false; const pad = 12; let x = ev.pageX + pad, y = ev.pageY + pad;
+  const w = tip.offsetWidth; if (x + w > window.scrollX + document.documentElement.clientWidth - 8) x = ev.pageX - w - pad; tip.style.left = x + "px"; tip.style.top = y + "px"; }
+const hideTip = () => { tip.hidden = true; };
+
+// ---- level map
+const CATS = [["train", "Train", "--c-train"], ["val", "Validation", "--c-val"], ["unseen", "Test: unseen layout", "--c-unseen"],
+  ["novel_enemy", "Test: never-seen enemy", "--c-novel"], ["remake", "Test: harder remake", "--c-remake"], ["excluded", "Excluded", "--c-excl"]];
+const TYPE = { run: "Run & jump", athletic: "Athletic", castle: "Castle", underwater: "Underwater", maze: "Maze castle" };
+document.getElementById("maplegend").innerHTML = CATS.map(([, n, v]) => `<span><span class="sw" style="background:var(${v})"></span>${n}</span>`).join("");
+const map = document.getElementById("map");
+map.appendChild(el("div")); for (let i = 1; i <= 4; i++) map.appendChild(el("div", { class: "maphead" }, "Level " + i));
+for (let w = 1; w <= 8; w++) {
+  map.appendChild(el("div", { class: "maphead" }, `World ${w}<br><span style="font-size:10px">${w <= 4 ? "early" : "late"}</span>`));
+  for (let i = 1; i <= 4; i++) {
+    const lvl = `${w}-${i}`, [t, era, cat, orig] = D.levels[lvl];
+    const c = CATS.find(x => x[0] === cat);
+    const extra = orig ? `<br>remake of ${orig}` : (lvl === "6-4" ? "<br>remake of 1-4" : "");
+    map.appendChild(el("div", { class: "tile" + (cat === "excluded" ? " excl" : ""), style: `--cat:var(${c[2]})` },
+      `<span class="code">${lvl}</span><span class="meta">${TYPE[t]}${extra}<br><b style="font-weight:500;color:var(--fg)">${c[1].replace("Test: ", "")}</b></span>`));
+  }
+}
+
+// ---- horizontal bar helper
+function bars(container, items, refs) {
+  const max = 60; const pct = v => (100 * v / max) + "%";
+  const box = document.getElementById(container);
+  items.forEach(it => {
+    box.appendChild(el("div", { class: "lab" }, `${it.label}${it.sub ? `<small>${it.sub}</small>` : ""}`));
+    const tr = el("div", { class: "track hit" });
+    (refs || []).forEach(r => tr.appendChild(el("div", { class: "refline", style: `left:${pct(r.v)}` })));
+    tr.appendChild(el("div", { class: "bar", style: `width:${pct(it.v)};background:${it.color}` }));
+    if (it.sd) tr.appendChild(el("div", { class: "whisk", style: `left:${pct(Math.max(0, it.v - it.sd))};width:${pct(2 * it.sd)}` }));
+    tr.addEventListener("mousemove", ev => showTip(ev, it.tip)); tr.addEventListener("mouseleave", hideTip);
+    box.appendChild(tr);
+    box.appendChild(el("div", { class: "val" }, r0(it.v) + "%"));
+  });
+  box.appendChild(el("div")); const ax = el("div", { class: "axis" });
+  [0, 10, 20, 30, 40, 50, 60].forEach(v => ax.appendChild(el("span", { style: `left:${pct(v)}` }, v + "%")));
+  box.appendChild(ax); box.appendChild(el("div"));
+}
+const RREF = [{ v: REF.test }, { v: cell(D.split, "ref_scripted", "test")[0] }];
+const order = D.split.order.filter(e => e !== "ref_scripted");
+const rank = order.map(e => ({ e, v: cell(D.split, e, "test")[0], sd: cell(D.split, e, "test")[1] }))
+  .concat([{ e: "ref_scripted", v: cell(D.split, "ref_scripted", "test")[0], sd: 0 }, { e: "ref_random", v: REF.test, sd: 0 }])
+  .sort((a, b) => b.v - a.v);
+bars("rankbars", rank.map(r => ({ label: NAMES[r.e], sub: r.e.startsWith("ref") ? "reference" : `${r.e} · ${loss(r.e) === "hl" ? "HL-Gauss" : "baseline"}`,
+  v: r.v, sd: r.sd, color: color(r.e),
+  tip: r.e.startsWith("ref") ? `${NAMES[r.e]}: <b>${r0(r.v)}%</b>` : `${r.e}: <b>${r0(r.v)}% ± ${r0(r.sd)}</b> on 12 test levels (3 seeds)` })), RREF);
+
+const pairs = [["1 level (Member 1)", "m1_hl", "m1_base"], ["7 run & jump levels", "s_run", "s_run_base"], ["All 15 levels", "gen_hl", "gen_base"]];
+const bitems = []; pairs.forEach(([lab, h, b]) => {
+  [[h, "HL-Gauss"], [b, "Baseline"]].forEach(([e, n], i) => { const c = cell(D.split, e, "test");
+    bitems.push({ label: i === 0 ? lab : "", sub: n, v: c[0], sd: c[1], color: color(e), tip: `${e}: <b>${r0(c[0])}% ± ${r0(c[1])}</b>` }); }); });
+bars("breadth", bitems, RREF);
+
+// ---- heatmap
+const heat = document.getElementById("heat"); const tcols = ["run", "athletic", "castle", "underwater"];
+const OWN = { s_run: "run", s_ath: "athletic", s_castle: "castle" };
+const hrows = ["s_run", "s_ath", "s_castle", "era_early", "era_late", "gen_hl", "gen_base", "m1_hl", "m1_base"];
+let h = `<thead><tr><th>Model</th>${tcols.map(c => `<th style="text-align:center">${TYPE[c]}<br><span style="font-weight:400">${D.levels ? Object.keys(D.levels).filter(l => D.levels[l][0] === c && ["val","unseen","novel_enemy","remake"].includes(D.levels[l][2])).join(" ") : ""}</span></th>`).join("")}</tr></thead><tbody>`;
+const shade = v => { const p = Math.max(0, Math.min(1, v / 80)); return `background:color-mix(in oklab, var(--hl) ${r0(8 + p * 72)}%, var(--surface));color:${p > 0.55 ? "#fff" : "var(--fg)"}`; };
+hrows.forEach(e => { h += `<tr><td><code>${e}</code> <span class="tag ${loss(e)}">${loss(e) === "hl" ? "HL" : "base"}</span></td>` + tcols.map(c => { const x = cell(D.type, e, c);
+  return `<td class="cell${OWN[e] === c ? " own" : ""}" style="${shade(x[0])}">${r0(x[0])}<span style="opacity:.7;font-size:.85em"> ±${r0(x[1])}</span></td>`; }).join("") + "</tr>"; });
+[["ref_scripted", "Scripted run & jump", c => cell(D.type, "ref_scripted", c)[0]], ["ref_random", "Random", c => REF.type[c]]].forEach(([e, n, f]) => {
+  h += `<tr class="ref"><td>${n}</td>` + tcols.map(c => `<td class="cell" style="${shade(f(c))}">${r0(f(c))}</td>`).join("") + "</tr>"; });
+heat.innerHTML = h + "</tbody>";
+
+// ---- era table
+const et = document.getElementById("eratable");
+[["era_early", "Early worlds (5 levels)"], ["era_late", "Late worlds (5 levels)"]].forEach(([e, n]) => {
+  const o = cell(D.category, e, "own_train"), a = cell(D.era, e, "early"), b = cell(D.era, e, "late"), c = cell(D.era, e, "5-3/5-4");
+  et.innerHTML += `<tr><td>${n} <code>${e}</code></td>${[o, a, b, c].map(x => `<td class="num">${r0(x[0])}% <span class="sd">±${r0(x[1])}</span></td>`).join("")}</tr>`; });
+et.innerHTML += `<tr class="ref"><td>Scripted run &amp; jump</td><td class="num">–</td><td class="num">${r0(cell(D.era, "ref_scripted", "early")[0])}%</td><td class="num">${r0(cell(D.era, "ref_scripted", "late")[0])}%</td><td class="num">${r0(cell(D.era, "ref_scripted", "5-3/5-4")[0])}%</td></tr>`;
+et.innerHTML += `<tr class="ref"><td>Random</td><td class="num">–</td><td class="num">${r0(REF.era.early)}%</td><td class="num">${r0(REF.era.late)}%</td><td class="num">${r0(REF.remake53)}%</td></tr>`;
+
+// ---- table A
+const tA = document.getElementById("tableA"); const ac = ["own_train", "val", "unseen", "novel_enemy", "remake"];
+const acn = { own_train: "Own train", val: "Validation", unseen: "Test: unseen", novel_enemy: "Test: Lakitu", remake: "Test: remake" };
+let ta = `<thead><tr><th>Experiment</th>${ac.map(c => `<th>${acn[c]}</th>`).join("")}</tr></thead><tbody>`;
+const best = {}; ac.forEach(c => { best[c] = Math.max(...order.map(e => (cell(D.category, e, c) || [0])[0])); });
+order.forEach(e => { ta += `<tr><td><code>${e}</code> <span class="tag ${loss(e)}">${loss(e) === "hl" ? "HL" : "base"}</span></td>` + ac.map(c => { const x = cell(D.category, e, c);
+  return `<td class="num${c !== "own_train" && x[0] === best[c] ? " best" : ""}">${r0(x[0])} <span class="sd">±${r0(x[1])}</span>${x[2] > 0 ? ` <span class="sd">(${r0(x[2])})</span>` : ""}</td>`; }).join("") + "</tr>"; });
+ta += `<tr class="ref"><td>Scripted run &amp; jump</td><td class="num">–</td>${["val", "unseen", "novel_enemy", "remake"].map(c => `<td class="num">${r0(cell(D.category, "ref_scripted", c)[0])}</td>`).join("")}</tr>`;
+ta += `<tr class="ref"><td>Random (5 games/level)</td><td class="num">–</td>${["val", "unseen", "novel_enemy", "remake"].map(c => `<td class="num">${r0(REF.cat[c])}</td>`).join("")}</tr>`;
+tA.innerHTML = ta + "</tbody>";
+
+// ---- line charts
+function curve(id, key) {
+  const W = 420, H = 230, m = { l: 34, r: 12, t: 10, b: 26 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const X = s => m.l + iw * s / 1e6, Y = v => m.t + ih * (1 - v / 80);
+  const ns = "http://www.w3.org/2000/svg"; const svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  let s = "";
+  [0, 20, 40, 60, 80].forEach(v => { s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`; });
+  [0, 250e3, 500e3, 750e3, 1e6].forEach(v => { s += `<text x="${X(v)}" y="${H - 6}" text-anchor="middle">${v === 0 ? "0" : v === 1e6 ? "1M" : v / 1e3 + "k"}</text>`; });
+  s += `<line x1="${X(3e5)}" x2="${X(3e5)}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3"/><text x="${X(3e5) + 4}" y="${m.t + 10}" text-anchor="start">ε = 0.05</text>`;
+  ["gen_base", "gen_hl"].forEach(e => { const pts = D.curves[e].map(p => `${X(p.step).toFixed(1)},${Y(p[key]).toFixed(1)}`).join(" ");
+    s += `<polyline points="${pts}" fill="none" stroke="${color(e)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const last = D.curves[e][D.curves[e].length - 1]; s += `<circle cx="${X(last.step)}" cy="${Y(last[key])}" r="4" fill="${color(e)}" stroke="var(--surface)" stroke-width="2"/>`; });
+  s += `<line class="xh" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" stroke="var(--muted)" stroke-width="1" visibility="hidden"/>`;
+  s += `<rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+  svg.innerHTML = s; const panel = document.getElementById(id); panel.appendChild(svg);
+  const xh = svg.querySelector(".xh"), hit = svg.querySelector("rect");
+  hit.addEventListener("mousemove", ev => { const b = svg.getBoundingClientRect(); const sx = (ev.clientX - b.left) * W / b.width;
+    const step = Math.round(Math.max(0, Math.min(1, (sx - m.l) / iw)) * 20) * 5e4;
+    const get = e => D.curves[e].find(p => p.step === step);
+    xh.setAttribute("x1", X(step)); xh.setAttribute("x2", X(step)); xh.setAttribute("visibility", "visible");
+    const a = get("gen_hl"), bb = get("gen_base"); if (!a || !bb) return;
+    showTip(ev, `step ${step / 1e3}k<br><span class="dot" style="display:inline-block;background:var(--hl)"></span> gen_hl <b>${r0(a[key])}%</b><br><span class="dot" style="display:inline-block;background:var(--base)"></span> gen_base <b>${r0(bb[key])}%</b>`); });
+  hit.addEventListener("mouseleave", () => { xh.setAttribute("visibility", "hidden"); hideTip(); });
+}
+curve("curve-own", "own"); curve("curve-test", "test");
+</script>
+</body></html>

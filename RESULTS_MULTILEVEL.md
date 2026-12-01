@@ -27,6 +27,8 @@ These are the 30 runs of the 10 "must" experiments: 3 seeds each, 1M steps each,
 | `era_late` | 73±12 (27) | 11±2 | 29±4 | 17±3 | 32±10 |
 | `gen_hl`: all 15, HL-Gauss | 64±5 (7) | 19±2 | **35±4** | **36±17** | **49±4** |
 | `gen_base`: all 15, baseline | 51±3 (2) | 21±6 | 23±1 | 15±2 | 47±6 |
+| *Scripted run & jump (reference)* | – | 22 | 34 | 23 | 39 |
+| *Random (reference, 5 games/level)* | – | 13 | 24 | 19 | 26 |
 
 No model completes a validation or test level, so the completion figure (0) is left out of those columns.
 
@@ -44,6 +46,8 @@ No model completes a validation or test level, so the completion figure (0) is l
 | `era_late` | 17±3 | 47±11 | 24±1 | 17±25 |
 | `gen_hl` | **30±7** | 62±5 | 23±0 | 40±18 |
 | `gen_base` | 16±3 | 63±5 | 24±3 | 29±15 |
+| *Scripted* | 26 | 42 | 30 | 46 |
+| *Random* | 17 | 35 | 22 | 20 |
 
 ## Table C: era matrix (test levels)
 
@@ -51,6 +55,8 @@ No model completes a validation or test level, so the completion figure (0) is l
 |---|---|---|---|
 | `era_early` | 33±9 | **30±1** | **62±2** |
 | `era_late` | 30±1 | 20±2 | 42±9 |
+| *Scripted* | 30 | 29 | 44 |
+| *Random* | 24 | 19 | 35 |
 
 ## Reproduction check: Member 1's models
 
@@ -81,15 +87,18 @@ These are provisional; validation-based decisions and statistics are still to co
    - Castle → castle: 35, while `s_run` gets only 14 on castles
    - `gen_hl` is best on run-type levels: 30
 4. **Era: the early model beats the late model even on late tests** (30 vs 20). This suggests "late levels are just harder", or that the late training levels are harder to learn from in 1M steps. The late model also learned its own training levels less well (73 vs 89).
-5. **Nobody clears an unseen level within 1M steps.** We expected this (README, "Check first" item 3), so the comparisons rely on progress.
-6. **The HL-Gauss value range fits.** The clip fractions in `progress.csv` (the share of targets outside the range) are about 0.
+5. **Reference policies set a high floor.** On the 12 test levels a random policy reaches 23% and a scripted "hold right + jump" policy 33%. The best models are `gen_hl` 40%, `s_ath` 39% and `era_early` 37%. `m1_base` (20%) is the only model below random. Several models are at or below the scripted policy.
+6. **Nobody clears an unseen level within 1M steps.** We expected this (README, "Check first" item 3), so the comparisons rely on progress.
+7. **The HL-Gauss value range fits.** The clip fractions in `progress.csv` (the share of targets outside the range) are about 0.
 
-**Not run:** `gen_hl_long` (×3 budget), `merge_run_ath`, and the random and scripted reference policies.
+**Not run:** `gen_hl_long` (×3 budget, 3M steps) and `merge_run_ath` (optional). The reference policies are in `results_multilevel_eval/`.
+
+The visual report is [reports/multilevel_report.html](reports/multilevel_report.html).
 
 ## Commands
 
 ```bash
-python ml_summarize.py results_multilevel                                    # Table A
+python ml_summarize.py results_multilevel results_multilevel_eval            # Table A (+ scripted reference; random is computed separately because its games are not greedy)
 python ml_summarize.py results_multilevel --by type                          # Table B
 python ml_summarize.py results_multilevel --only era_early,era_late --by era # Table C
 python ml_summarize.py results_multilevel --by level                         # per level
