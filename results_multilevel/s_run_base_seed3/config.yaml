@@ -1,0 +1,79 @@
+# Resolved by ml_train.py for s_run_base_seed3 (Run & Jump with the regression baseline (middle point of H5))
+training:
+  total_steps: 1000000
+  eval_every: 50000
+  snapshot_every: 50000
+  seed: 3
+  init_checkpoint: null
+  output_dir: results_multilevel/s_run_base_seed3
+  start_stage: 1-1
+  one_stage: true
+agent:
+  gamma: 0.9
+  lr: 0.0001
+  batch_size: 32
+  buffer_capacity: 30000
+  min_buffer_size: 5000
+  learn_every: 1
+  sync_every: 2000
+  eps_start: 1.0
+  eps_end: 0.05
+  eps_decay: 0.99999
+  grad_clip: 10.0
+hl_gauss:
+  num_bins: 51
+  min_value: -70.0
+  max_value: 620.0
+  sigma_ratio: 1.5
+  enabled: false
+multilevel:
+  experiment: s_run_base
+  run_name: s_run_base_seed3
+  method: baseline
+  note: Run & Jump with the regression baseline (middle point of H5)
+  train_levels:
+  - 1-1
+  - 1-2
+  - 2-1
+  - 3-2
+  - 5-1
+  - 5-2
+  - 6-2
+  eval_levels:
+  - 1-1
+  - 1-2
+  - 1-3
+  - 1-4
+  - 2-1
+  - 2-2
+  - 2-3
+  - 2-4
+  - 3-2
+  - 3-3
+  - 5-1
+  - 5-2
+  - 6-2
+  - 6-3
+  - 6-4
+  - 3-1
+  - 8-1
+  - 3-4
+  - 4-2
+  - 4-3
+  - 7-1
+  - 8-3
+  - 4-1
+  - 6-1
+  - 8-2
+  - 5-3
+  - 5-4
+  - 7-2
+  - 7-3
+  level_sampling: step_balanced
+  eval_epsilon_games: 0
+  eval_epsilon: 0.02
+  eval_max_steps: 10000
+  fullgame_eval: true
+  hparams_file: /workspace/cs224-mario-rl/config/multilevel/hparams.yaml
+  hparams_status: final
+  smoke: false
