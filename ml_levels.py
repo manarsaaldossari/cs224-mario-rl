@@ -64,6 +64,8 @@ ERA_MATRIX = {
 #   phase      plan phase (README_FULL_PLAN.md section 4)
 #   tier       must | should | could   (compute priority, README section 8)
 #   steps_mult multiplier on training.total_steps from the hyperparameter file
+#   sampling   optional level_sampling for this experiment (step_balanced | uniform | plr); absent = the
+#              hyperparameter file's value. PLR experiments end in "_plr", so they never share a name.
 # ---------------------------------------------------------------------------
 S_RUN = ["1-1", "1-2", "2-1", "3-2", "5-1", "5-2", "6-2"]
 S_ATH = ["1-3", "2-3", "3-3", "6-3"]
@@ -96,11 +98,15 @@ EXPERIMENTS = {
                      note="Generalist, all 15 train levels, regression baseline"),
     "gen_hl_long": dict(train=TRAIN, method="hlgauss", phase=4, tier="should", steps_mult=3,
                         note="Generalist, HL-Gauss, 3x budget (data per level vs. interference)"),
+    # PLR branch: Prioritized Level Replay instead of step-balanced sampling (compare with gen_hl)
+    "gen_hl_plr": dict(train=TRAIN, method="hlgauss", phase=4, tier="plr", steps_mult=1, sampling="plr",
+                       note="Generalist, all 15 train levels, HL-Gauss, PLR level sampling"),
     # Not part of the study: a tiny multi-type run for smoke tests only
     "smoke": dict(train=["1-1", "1-3", "2-4"], method="hlgauss", phase=0, tier="smoke", steps_mult=1,
                   note="Smoke test only"),
 }
-TIERS = ("must", "should", "could")
+TIERS = ("must", "should", "could", "plr")
+SAMPLINGS = ("step_balanced", "uniform", "plr")
 
 # ---------------------------------------------------------------------------
 # Reproductions of Member 1's single-start models (their checkpoints are not available).
@@ -175,6 +181,8 @@ def check() -> None:
         assert set(e["train"]) <= set(TRAIN), f"{name} trains on a non-train level"
         assert len(set(e["train"])) == len(e["train"]), f"{name} lists a level twice"
         assert e["method"] in ("hlgauss", "baseline"), f"{name}: unknown method"
+        assert e.get("sampling", "step_balanced") in SAMPLINGS, f"{name}: unknown sampling"
+        assert (e.get("sampling") == "plr") == name.endswith("_plr"), f"{name}: PLR runs and only they end in _plr"
     assert sorted(map(level_type, ERA_EARLY)) == sorted(map(level_type, ERA_LATE)), "era models must match types"
     assert all(level_era(lvl) == "early" for lvl in ERA_EARLY) and all(level_era(lvl) == "late" for lvl in ERA_LATE)
     for era, levels in ERA_MATRIX.items():
@@ -197,7 +205,8 @@ def _print_overview() -> None:
     print("\nMulti-level experiments (ml_train.py)")
     for name, e in EXPERIMENTS.items():
         print(f"  {name:<14} phase {e['phase']}  {e['tier']:<6} {e['method']:<8} x{e['steps_mult']}  "
-              f"{len(e['train']):>2} levels: {' '.join(e['train'])}")
+              f"{len(e['train']):>2} levels: {' '.join(e['train'])}"
+              + (f"  [sampling: {e['sampling']}]" if "sampling" in e else ""))
     print("\nAll consistency checks passed.")
 
 

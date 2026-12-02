@@ -27,11 +27,18 @@ training:
 
 multilevel:
   level_sampling: step_balanced   # step_balanced (next episode = level with fewest steps so far) | uniform
+                                  # | plr (Prioritized Level Replay, settings in the plr section below)
   eval_sets: "all"                # levels evaluated during training (ml_eval.py --levels syntax); all = 29 levels
   eval_epsilon_games: 0           # extra epsilon-greedy games per level per eval (0 = greedy only, deterministic)
   eval_epsilon: 0.02
   eval_max_steps: 10_000          # safety cap per evaluation game
   fullgame_eval: true             # also play one full game from 1-1 (verify.py protocol) at each eval
+
+plr:                              # used only when level_sampling is plr (plr.py, ml_train.PLRLevelSampler)
+  score: td1                      # td1 = mean |1-step TD error| (default) | gae = mean |GAE|
+  gae_lambda: 0.95                # used only by score: gae (paper's value)
+  temperature: 0.1                # beta of rank prioritization; PLACEHOLDER (paper's Procgen default) until the sweep
+  staleness: 0.1                  # rho, weight of staleness sampling; PLACEHOLDER (paper's Procgen default)
 
 agent:
   gamma: 0.9

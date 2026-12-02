@@ -42,3 +42,6 @@ results_multilevel/**/*.pt
 results_multilevel_smoke/**/*.pt
 results_multilevel_eval/**/*.pt
 results_multilevel_pdf/**/*.pt
+results_multilevel_plr/**/*.pt
+# PLR per-episode log, ~5 MB per run (plr_levels.csv, at the evaluation rhythm, stays tracked)
+plr_stats.csv

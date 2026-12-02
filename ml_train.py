@@ -8,25 +8,34 @@ train.py. What is new:
     steps so far (step_balanced, default) or a uniformly random one (uniform)
   * evaluation on every level separately (ml_eval.LevelEvaluator) instead of a single game from 1-1
   * per-level training statistics
+  * PLRLevelSampler (--sampling plr): Prioritized Level Replay (plr.py) on top of LevelSampler, which is unchanged
 
 Usage:
     python ml_train.py --experiment s_run --seed 1                 # needs status: final in the hparams file
     python ml_train.py --experiment smoke --seed 1 --smoke         # tiny run to test the pipeline
     python ml_train.py --list                                      # experiments and their levels
+    python ml_train.py --experiment gen_hl_plr --seed 1 --tag b0.1_r0.1   # PLR run -> results_multilevel_plr/
 
-Outputs in <out-root>/<experiment>_seed<seed>/:
+Outputs in <out-root>/<experiment>_seed<seed>/ (with --tag: <experiment>_<tag>_seed<seed>/; PLR sampling adds _plr
+to the experiment name if it does not end in _plr):
     config.yaml       the resolved config actually used (hyperparameters + levels); load_config() reads it
     progress.csv      one row per eval: aggregate per-split eval metrics + learning diagnostics
     eval_levels.csv   one row per (eval step, level, game): completed, max_x, steps   -> ml_summarize.py
     level_stats.csv   one row per (eval step, training level): steps, episodes, mean return, clears in the window
     step_XXXXXXX.pt, final.pt   (agent.save_policy format; verify.py and ml_eval.py can load them)
+    plr_stats.csv     PLR runs only: one row per scored episode (score, then every level's P_replay, staleness,
+                      samples and score). Large (~5 MB per 1M steps), so not tracked in git
+    plr_levels.csv    PLR runs only: one row per (eval step, training level), at the steps of level_stats.csv:
+                      score, mean score in the window, P_replay, staleness, episodes sampled (total, window)
 """
 import argparse
 import csv
+import re
 import sys
 import time
 from dataclasses import fields
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import yaml
@@ -82,6 +91,113 @@ class LevelSampler:
             env.close()
 
 
+class PLRLevelSampler(LevelSampler):
+    """Prioritized Level Replay (plr.py) on top of LevelSampler, which is reused unchanged.
+
+    * An unseen level is chosen by LevelSampler's own step-balanced rule, applied to the unseen levels only.
+    * The episode that just ended is scored inside reset(): the training loop calls reset() right after that
+      episode's last store() and learn() and before anything else, so the score uses the current networks and the
+      next level is chosen with it. The episode cut off by the end of training is never scored.
+    * plr_stats.csv: one row per scored episode, then the distribution the next replay draw would use.
+    * plr_levels.csv: a snapshot of every level at the steps where ml_train writes level_stats.csv (0, every
+      eval_every steps, and the last step). The snapshot of step N is taken when step N is fully processed: at the
+      next step() call, or in close() after the last step, so episodes that ended at step N are included."""
+
+    def __init__(self, levels, actions, agent, plr_cfg, out_dir, eval_every, total_steps):
+        from plr import LevelPrioritizer
+        super().__init__(levels, "step_balanced", actions)      # LevelSampler accepts only its own two modes
+        self.mode = "plr"
+        self.agent, self.plr_cfg = agent, plr_cfg
+        self.prioritizer = LevelPrioritizer(self.levels, plr_cfg["temperature"], plr_cfg["staleness"],
+                                            self._choose_unseen)
+        self.episode_start = None           # replay-buffer slot of the current episode's first transition
+        self.episode_level_steps = 0        # self.steps[level] when the current episode started
+        columns = ["episode", "env_step", "level", "length", "score", "score_sec"]
+        for prefix in ("p", "stale", "samples", "score"):
+            columns += [f"{prefix}_{lvl}" for lvl in self.levels]
+        self.stats = CsvLog(Path(out_dir) / "plr_stats.csv", columns)
+        self.eval_every, self.total_steps = int(eval_every), int(total_steps)
+        self.env_steps = 0                  # equals ml_train's loop step after each step() call
+        self.pending_snapshot = None        # step whose snapshot is written once that step is fully processed
+        self.window = {lvl: dict(samples=0, scores=[]) for lvl in self.levels}
+        self.levels_log = CsvLog(Path(out_dir) / "plr_levels.csv", PLR_LEVELS_COLUMNS)
+        self._snapshot(0)
+
+    def _choose_unseen(self, unseen):
+        """LevelSampler's unmodified step-balanced rule, run on a view that holds only the unseen levels."""
+        view = SimpleNamespace(mode="step_balanced", levels=list(unseen), steps={lvl: self.steps[lvl] for lvl in unseen})
+        return LevelSampler._choose(view)
+
+    def _choose(self):
+        level = self.prioritizer.sample()
+        self.window[level]["samples"] += 1
+        return level
+
+    def step(self, action):
+        if self.pending_snapshot is not None:
+            self._snapshot(self.pending_snapshot)
+        out = super().step(action)
+        self.env_steps += 1
+        if self.env_steps % self.eval_every == 0 or self.env_steps == self.total_steps:
+            self.pending_snapshot = self.env_steps
+        return out
+
+    def _snapshot(self, step):
+        pr = self.prioritizer
+        p_next = pr.next_replay_distribution()
+        rows = []
+        for i, lvl in enumerate(self.levels):
+            seen, w = bool(pr.seen[i]), self.window[lvl]
+            rows.append(dict(step=step, level=lvl, seen=int(seen),
+                             score=f"{pr.scores[i]:.6g}" if seen else "",
+                             score_window_mean=f"{np.mean(w['scores']):.6g}" if w["scores"] else "",
+                             p_replay=f"{p_next[i]:.4g}",
+                             staleness=int(pr.episode_count + 1 - pr.timestamps[i]) if seen else "",
+                             samples=int(pr.samples[i]), samples_window=w["samples"]))
+        self.levels_log.write(rows)
+        self.window = {lvl: dict(samples=0, scores=[]) for lvl in self.levels}
+        self.pending_snapshot = None
+
+    def reset(self):
+        if self.episode_start is not None:
+            self._score_finished_episode()
+        out = super().reset()               # chooses the next level through _choose(), with the newest score
+        self.episode_start = self.agent.buffer.cursor
+        self.episode_level_steps = self.steps[self.level]
+        return out
+
+    def _score_finished_episode(self):
+        from plr import score_episode
+        level, buffer, pr = self.level, self.agent.buffer, self.prioritizer
+        length = self.steps[level] - self.episode_level_steps
+        if length < 1 or (buffer.cursor - self.episode_start) % buffer.capacity != length:
+            raise RuntimeError(f"PLR: the episode on {level} has {length} steps, but the replay buffer moved from "
+                               f"slot {self.episode_start} to {buffer.cursor} (capacity {buffer.capacity})")
+        t0 = time.time()
+        score = score_episode(self.agent, self.episode_start, length, self.plr_cfg)
+        seconds = time.time() - t0
+        pr.update(level, score)
+        self.window[level]["scores"].append(score)
+        p_next = pr.next_replay_distribution()
+        stale = pr.episode_count + 1 - pr.timestamps
+        row = dict(episode=pr.episode_count, env_step=sum(self.steps.values()), level=level, length=length,
+                   score=f"{score:.6g}", score_sec=f"{seconds:.4f}")
+        for i, lvl in enumerate(self.levels):
+            seen = bool(pr.seen[i])
+            row[f"p_{lvl}"] = f"{p_next[i]:.4g}"
+            row[f"stale_{lvl}"] = int(stale[i]) if seen else ""
+            row[f"samples_{lvl}"] = int(pr.samples[i])
+            row[f"score_{lvl}"] = f"{pr.scores[i]:.6g}" if seen else ""
+        self.stats.write([row])
+
+    def close(self):
+        if self.pending_snapshot is not None:
+            self._snapshot(self.pending_snapshot)
+        self.stats.close()
+        self.levels_log.close()
+        super().close()
+
+
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
@@ -123,8 +239,21 @@ def build_config(args) -> tuple[dict, Path]:
         eval_levels = [exp["train"][0], L.VAL[0], L.TEST_LEVELS[0]]
         eval_max_steps, fullgame = 500, False
 
-    run_name = f"{args.experiment}_seed{args.seed}"
-    out_dir = Path(args.out_root) / run_name
+    sampling = args.sampling or exp.get("sampling") or ml["level_sampling"]
+    plr_cfg = None
+    if sampling == "plr":
+        from plr import validate_plr_config
+        if "plr" not in raw:
+            sys.exit(f"level_sampling is 'plr' but {args.hparams} has no 'plr' section")
+        plr_cfg = validate_plr_config({k: _number(v) for k, v in raw["plr"].items()})
+    out_root = args.out_root or ("results_multilevel_smoke" if args.smoke else
+                                 "results_multilevel_plr" if sampling == "plr" else "results_multilevel")
+    if args.experiment.endswith("_plr") and sampling != "plr":
+        sys.exit(f"{args.experiment} is a PLR experiment; it cannot run with level_sampling {sampling!r}")
+    # A PLR run always has _plr in its name, so ml_summarize.py never groups it with a non-PLR experiment
+    name = args.experiment + ("_plr" if sampling == "plr" and not args.experiment.endswith("_plr") else "")
+    run_name = f"{name}_{args.tag}_seed{args.seed}" if args.tag else f"{name}_seed{args.seed}"
+    out_dir = Path(out_root) / run_name
     config = {
         "training": {
             "total_steps": total_steps, "eval_every": eval_every, "snapshot_every": snapshot_every,
@@ -136,12 +265,16 @@ def build_config(args) -> tuple[dict, Path]:
         "multilevel": {
             "experiment": args.experiment, "run_name": run_name, "method": exp["method"], "note": exp["note"],
             "train_levels": list(exp["train"]), "eval_levels": eval_levels,
-            "level_sampling": args.sampling or ml["level_sampling"],
+            "level_sampling": sampling,
             "eval_epsilon_games": int(_number(ml["eval_epsilon_games"])), "eval_epsilon": float(ml["eval_epsilon"]),
             "eval_max_steps": eval_max_steps, "fullgame_eval": fullgame,
             "hparams_file": str(args.hparams), "hparams_status": status, "smoke": bool(args.smoke),
         },
     }
+    if plr_cfg is not None:
+        config["multilevel"]["plr"] = plr_cfg
+    if args.tag:
+        config["multilevel"]["tag"] = args.tag
     if float(agent.get("eps_start", 0)) != 1.0 and not args.force:
         sys.exit("eps_start must be 1.0 when training from scratch (use --force to override)")
     return config, out_dir
@@ -158,6 +291,8 @@ PROGRESS_COLUMNS = ["step", "elapsed_min", "eval_min",
                     "epsilon", "episodes", "train_return_mean", "train_clears", "steps_per_sec"]
 LEVEL_STATS_COLUMNS = ["step", "level", "steps_total", "steps", "episodes", "return_mean", "clears"]
 METRIC_KEYS = ("loss", "q_mean", "target_mean", "clip_low_frac", "clip_high_frac")
+PLR_LEVELS_COLUMNS = ["step", "level", "seen", "score", "score_window_mean", "p_replay", "staleness",
+                      "samples", "samples_window"]
 
 
 class CsvLog:
@@ -191,7 +326,11 @@ def train(cfg, ml: dict, out_dir: Path):
     t = cfg.training
     run_name, actions = ml["run_name"], ACTIONS
     agent = DDQNAgent((4, 64, 84), len(actions), cfg.agent, hl_config=cfg.hl_gauss)   # from scratch
-    env = LevelSampler(ml["train_levels"], ml["level_sampling"], actions)
+    if ml["level_sampling"] == "plr":
+        env = PLRLevelSampler(ml["train_levels"], actions, agent, ml["plr"], out_dir,
+                              int(t["eval_every"]), int(t["total_steps"]))
+    else:
+        env = LevelSampler(ml["train_levels"], ml["level_sampling"], actions)
     evaluator = LevelEvaluator(ml["eval_levels"], actions, ml["eval_max_steps"])
 
     progress = CsvLog(out_dir / "progress.csv", PROGRESS_COLUMNS)
@@ -301,8 +440,11 @@ def main():
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--hparams", type=Path, default=DEFAULT_HPARAMS)
     parser.add_argument("--out-root", default=None,
-                        help="default: results_multilevel (results_multilevel_smoke with --smoke)")
-    parser.add_argument("--sampling", choices=["step_balanced", "uniform"], help="override level_sampling")
+                        help="default: results_multilevel (results_multilevel_smoke with --smoke, "
+                             "results_multilevel_plr with PLR sampling)")
+    parser.add_argument("--sampling", choices=["step_balanced", "uniform", "plr"], help="override level_sampling")
+    parser.add_argument("--tag", help="added to the run name: <experiment>_<tag>_seed<N> (letters, digits, '.', '_')")
+    parser.add_argument("--overwrite", action="store_true", help="allow restarting a finished run (DONE marker)")
     parser.add_argument("--steps", type=int, help="override total_steps (e.g. for a quick timing test)")
     parser.add_argument("--smoke", action="store_true", help="tiny pipeline test; allowed while hparams are pending")
     parser.add_argument("--force", action="store_true", help="run even if hparams are pending or eps_start != 1")
@@ -313,9 +455,15 @@ def main():
         return
     if not args.experiment:
         parser.error("--experiment is required")
-    args.out_root = args.out_root or ("results_multilevel_smoke" if args.smoke else "results_multilevel")
+    if args.tag is not None and (not re.fullmatch(r"[A-Za-z0-9._]+", args.tag) or "_seed" in args.tag):
+        parser.error("--tag may contain only letters, digits, '.' and '_', and not '_seed'")
 
     config, out_dir = build_config(args)
+    # A finished run is never restarted by accident. Smoke runs are exempt: smoke_multilevel.sh reruns them.
+    if (out_dir / "DONE").exists() and not (args.smoke or out_dir.parent.name == "results_multilevel_smoke"):
+        if not args.overwrite:
+            sys.exit(f"{out_dir} is a finished run (DONE marker); use --overwrite to restart it")
+        (out_dir / "DONE").unlink()       # restarted on request: no longer finished
     out_dir.mkdir(parents=True, exist_ok=True)
     config_path = out_dir / "config.yaml"
     with open(config_path, "w") as f:

@@ -251,6 +251,27 @@ class ReplayBuffer:
         return tuple(t.to(device) for t in (states[:, :4], actions[:, 0], actions[:, 1],
                                             scalars[:, 0], states[:, 4:], scalars[:, 1]))
 
+    def get_slots(self, slots, device: str = DEVICE):
+        """Read stored transitions by slot index, in the order given (added for PLR level scoring).
+
+        Returns the same tuple, order and dtypes as `sample()`: `(state, prev_action, action, reward, next_state,
+        done)`. Reads the CPU-side `indices` and `records`, which are always current (the device-side copies are
+        only refreshed inside `sample()`), and the device-side `frames`. Read-only: nothing that `sample()` uses is
+        changed.
+        """
+        slots = np.asarray(slots, dtype=np.int64)
+        if slots.ndim != 1:
+            raise ValueError("slots must be a 1-D array of slot indices")
+        if len(slots) and (slots.min() < 0 or slots.max() >= self.count):
+            raise ValueError(f"slots must hold stored transitions, i.e. lie in [0, {self.count})")
+        ids = torch.as_tensor(self.indices[slots], device=self.device)
+        states = self.frames[ids]                                            # (n, 8, 64, 84): state, next_state
+        records = self.records[slots]
+        actions = torch.from_numpy(np.ascontiguousarray(records['actions'], dtype=np.int64))
+        scalars = torch.from_numpy(np.ascontiguousarray(records['scalars'], dtype=np.float32))
+        return tuple(t.to(device) for t in (states[:, :4], actions[:, 0], actions[:, 1],
+                                            scalars[:, 0], states[:, 4:], scalars[:, 1]))
+
 
 # ---------------------------------------------------------------------------
 # DDQN core
