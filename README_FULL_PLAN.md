@@ -7,7 +7,7 @@
 
 This is the **full plan**: the motivation and reasoning behind every choice. The one-page version, the current status and the commands to run the code are in [README.md](README.md). The core HL-Gauss implementation (Member 1) is documented in [README_HLGAUSS.md](README_HLGAUSS.md).
 
-> **Status:** first round of all 30 "must" runs done (results: [RESULTS_MULTILEVEL.md](RESULTS_MULTILEVEL.md), [visual report](reports/multilevel_report.html)). HL-Gauss is being switched to the paper-exact CDF targets (`use_cdf: true`, branch `manar-exp-cdf`); the 21 HL-Gauss runs and `gen_hl_long` will be rerun once the hyperparameters are confirmed for the CDF version (see README.md).
+> **Status:** all 33 runs done with the paper-exact CDF targets (`use_cdf: true`, branch `manar-exp-cdf`, sigma_ratio 1.0), including `gen_hl_long` (3M steps). Results: [RESULTS_MULTILEVEL.md](RESULTS_MULTILEVEL.md) and the [visual report](reports/multilevel_report.html). The first-round PDF runs are kept in `results_multilevel_pdf/` for comparison.
 
 ---
 
@@ -430,10 +430,10 @@ For H5, compare on the **same levels** where possible (the Run & Jump test level
 - [x] Multi-level training (`ml_train.py`), per-level evaluation (`ml_eval.py`), split and experiments (`ml_levels.py`), summaries (`ml_summarize.py`), Slurm launcher and smoke test
 - [x] Hyperparameters from Member 1's sweep (`hlgauss_exp2`: 51 bins, [-70, 620], σ ratio 1.5, lr 1e-4, ε decay 0.99999) in `config/multilevel/hparams.yaml`
 - [x] First round: all 30 "must" runs with the PDF version of HL-Gauss, plus random and scripted reference policies
-- [ ] Confirm the hyperparameters for the CDF version (`use_cdf: true`), then set `status: final`
-- [ ] Rerun the 21 HL-Gauss runs with CDF targets, plus `gen_hl_long` (3M steps)
+- [x] Hyperparameters for the CDF version confirmed by the team (`use_cdf: true`, sigma_ratio 1.0), `status: final`
+- [x] Rerun the 21 HL-Gauss runs with CDF targets, plus `gen_hl_long` (3M steps); PDF vs CDF compared (about the same)
 - [ ] Agree on the split and the budget with the whole group
-- [ ] Smoke test (`bash smoke_multilevel.sh`) and timing test (`TIMING=1`) → set `HOURS_PER_M`
-- [ ] Sanity checks: determinism, castle completion, clip fractions, stall threshold, level lengths
-- [ ] Reference policies (random, scripted) on all 29 non-maze levels
-- [ ] Launch Phase 1 (+ Phase 3 if the cluster allows)
+- [x] Smoke test and timing (run on the Runpod pod; about 90 steps/s per run with 10 runs sharing one A100)
+- [x] Sanity checks: determinism (the first 1M steps of `gen_hl_long` match `gen_hl` exactly), clip fractions 0, level lengths pinned in `ml_level_lengths.json`
+- [x] Reference policies (random, scripted) on all 29 non-maze levels
+- [x] Launch all phases (on Runpod, not Slurm)

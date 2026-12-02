@@ -1,7 +1,8 @@
 """Reproduce one of Member 1's single-start models and evaluate it per level.
 
 Member 1's checkpoints are not available, so we retrain their final models ourselves:
-  m1_hl    hlgauss_exp2   HL-Gauss, 51 bins, [-70, 620], sigma_ratio 1.5, lr 1e-4
+  m1_hl    hlgauss_cdf_exp2  HL-Gauss, CDF targets, 51 bins, [-70, 620], sigma_ratio 1.0, lr 1e-4
+           (the first round used Member 1's original hlgauss_exp2: PDF targets, sigma_ratio 1.5)
   m1_base  baseline_exp2  SmoothL1 regression, lr 1e-4
 Training uses Member 1's train.py UNCHANGED, with their exact config (config/member1_repro/, copied from branch
 manar-exp); only the seed and output folder are filled in. So progress.csv is directly comparable with their

@@ -19,7 +19,10 @@ Each cell is "progress ± std (completion)": mean normalized progress (%) over t
 seeds (± std over seeds), followed by the completion rate (%). Only greedy games are used.
 Normalized progress = max_x / level length, capped at 100%. A level's length is the max_x of any completed game on
 it (over all rows read). If no run has ever completed the level, the largest max_x seen is used instead and the
-level is marked provisional (*). Lengths can be pinned in ml_level_lengths.json, e.g. {"1-1": 3161}.
+level is marked provisional (*). Lengths can be pinned in ml_level_lengths.json, e.g. {"1-1": 3161}; pinned levels
+listed under its "_provisional" key stay marked provisional. The pinned file keeps the % comparable across result
+folders. It was built from every run (PDF round, CDF round, reference policies) with
+    python ml_summarize.py results_multilevel results_multilevel_pdf results_multilevel_eval --write-lengths
 Run names "<experiment>_seed<N>" are grouped by experiment. Standard library only.
 """
 import argparse
@@ -65,11 +68,14 @@ def level_lengths(rows, pinned_path=Path("ml_level_lengths.json")):
         seen[r["level"]] = max(seen[r["level"]], r["max_x"])
         if r["completed"]:
             completed[r["level"]] = max(completed[r["level"]], r["max_x"])
-    pinned = json.loads(pinned_path.read_text()) if pinned_path.exists() else {}
+    pinned = json.loads(pinned_path.read_text()) if pinned_path and pinned_path.exists() else {}
+    pinned_prov = set(pinned.pop("_provisional", []))
     lengths, provisional = {}, set()
     for level in seen:
         if level in pinned:
             lengths[level] = float(pinned[level])
+            if level in pinned_prov:
+                provisional.add(level)
         elif completed.get(level):
             lengths[level] = completed[level]
         else:
@@ -180,12 +186,20 @@ def main():
     parser.add_argument("--only", help="comma-separated experiments to show")
     parser.add_argument("--csv", help="write the table in long format")
     parser.add_argument("--lengths", action="store_true", help="print level lengths used for normalization")
+    parser.add_argument("--write-lengths", action="store_true",
+                        help="recompute lengths from the given paths only and pin them in ml_level_lengths.json")
     args = parser.parse_args()
 
     files = find_csvs(args.paths)
     if not files:
         sys.exit("no evaluation CSVs found")
     rows = load_rows(files)
+    if args.write_lengths:
+        lengths, provisional = level_lengths(rows, pinned_path=None)
+        pinned = {lvl: round(lengths[lvl]) for lvl in L.EVAL_LEVELS if lvl in lengths}
+        pinned["_provisional"] = sorted(provisional)
+        Path("ml_level_lengths.json").write_text(json.dumps(pinned, indent=1) + "\n")
+        print(f"wrote ml_level_lengths.json ({len(pinned) - 1} levels, {len(provisional)} provisional)")
     only = set(args.only.split(",")) if args.only else None
     table, cols, order, lengths, provisional, used_step = summarize(rows, args.by, args.step, only)
 
