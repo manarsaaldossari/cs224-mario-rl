@@ -1,12 +1,11 @@
 # Multi-Level Generalization (Member 2): Short Version
 
-> ## ▶️ Status: second round (CDF version, sigma_ratio 1.0) running
-> - **Done:** all 30 "must" runs (10 experiments × 3 seeds) with the first HL-Gauss implementation (PDF targets).
->   See [Results so far](#results-so-far-preliminary).
-> - **Changed:** HL-Gauss now uses the paper-exact CDF targets from branch `manar-exp-cdf` (`use_cdf: true`).
->   The 21 HL-Gauss runs will be rerun, plus `gen_hl_long` (3M steps). The 9 baseline runs don't use HL-Gauss and are kept.
-> - **Hyperparameters for the CDF round (agreed by the team):** as below, with **sigma_ratio 1.0** (first round: 1.5).
->   The first-round (PDF) runs are kept in [`results_multilevel_pdf/`](results_multilevel_pdf/).
+> ## ✅ Status: all runs done (CDF version, sigma_ratio 1.0)
+> - **Done:** all 33 runs (11 experiments × 3 seeds), including `gen_hl_long` (3M steps). HL-Gauss uses the
+>   paper-exact CDF targets from branch `manar-exp-cdf` (`use_cdf: true`). See [Results](#results).
+> - **First round:** the earlier PDF version of HL-Gauss (sigma_ratio 1.5) is kept in
+>   [`results_multilevel_pdf/`](results_multilevel_pdf/) and compared in section 4.6 of the report. Same conclusions.
+> - **Not run:** the optional `merge_run_ath`.
 >
 > Hyperparameters (Member 1's 3-seed confirmed configuration `hlgauss_exp2`, from branch `manar-exp`):
 >
@@ -19,17 +18,17 @@
 > | `agent.eps_decay` | 0.99999 | 0.9999 / 0.99995 / 0.99999 |
 > | `hl_gauss.use_cdf` | **true** (paper-exact CDF targets) | was the PDF version in the first round |
 >
-> The runs are executed on a single Runpod A100 pod (see [Running without Slurm](#running-without-slurm-runpod)).
+> The runs were executed on a single Runpod A100 pod (see [Running without Slurm](#running-without-slurm-runpod)).
 
 **More detail:**
 
-- [reports/multilevel_report.html](reports/multilevel_report.html): **visual report of the results so far** (download and open in a browser)
+- [reports/multilevel_report.html](reports/multilevel_report.html): **visual report of the results** (download and open in a browser)
 - [RESULTS_MULTILEVEL.md](RESULTS_MULTILEVEL.md): **detailed results**: every table, the reproduction check, observations
 - [README_FULL_PLAN.md](README_FULL_PLAN.md): the full plan, with the reasoning behind every choice
 - [README_HLGAUSS.md](README_HLGAUSS.md): Member 1's HL-Gauss implementation
 - [README_course.md](README_course.md): the course setup
 
-## Results so far (preliminary)
+## Results
 
 **Start here:** the short visual report, online at https://claude.ai/artifact/2ZJi8yYmUS6rRGoyEb3BqL or in the repo as
 [`reports/multilevel_report.html`](reports/multilevel_report.html). GitHub shows HTML as source, so download that file and open it in a browser. It covers:
@@ -37,18 +36,19 @@
 - the level split and the reason for each group
 - what each experiment asks
 - the results of every experiment, with charts, against a random and a scripted reference policy
-- what is still left
+- the 3M-step generalist (`gen_hl_long`) and the PDF vs CDF comparison
 
 For every table and the detailed observations, see [`RESULTS_MULTILEVEL.md`](RESULTS_MULTILEVEL.md).
 
-> **These numbers will change slightly.** The HL-Gauss runs in the report used the first (PDF) implementation of
-> the Gaussian targets. They are being rerun with the paper-exact CDF version. The two give almost identical targets
-> (they differ only near the ends of the value range), so we expect small changes, not different conclusions.
-> The baseline and reference-policy numbers will not change.
+Headlines (test = the 12 test levels, progress % at the final checkpoint, mean of 3 seeds):
 
-Headline so far: trained on all 15 levels, HL-Gauss reaches 40% progress on the 12 test levels against 29% for the
-baseline (36% vs 15% on the never-seen Lakitu levels). A random policy reaches 23% and a scripted "run and jump"
-policy 33%. No model clears a test level within 1M steps.
+- Trained on all 15 levels, HL-Gauss reaches **40%** against **28%** for the baseline (31% vs 13% on the never-seen
+  Lakitu levels). It's the best model on the test levels. A random policy reaches 22% and a scripted "run and jump" policy 31%.
+- HL-Gauss beats the baseline at 1 and 15 training levels and ties at 7 run & jump levels.
+- 3× the steps (`gen_hl_long`, 3M) improves the training levels (61% → 70%) but not the test levels (40% → 37%;
+  flat at about 33–36% since 500k steps). The limit is not data per level.
+- PDF vs CDF targets: about the same (mean test progress 30.3% vs 30.4%, averaged over the last 5 evaluations).
+- No model clears a test level.
 
 ## Goal
 
@@ -134,17 +134,19 @@ behind the `use_cdf` flag. The new files are:
 | [`ml_repro.py`](ml_repro.py) | Reproduces one of Member 1's models (`m1_hl`, `m1_base`) with their `train.py` and config, then evaluates its snapshots per level |
 | [`ml_eval.py`](ml_eval.py) | Per-level evaluation of any checkpoint (ours or Member 1's) and of reference policies (random, scripted run-and-jump) |
 | [`ml_summarize.py`](ml_summarize.py) | Result tables: by test category, type-transfer matrix, era matrix, per level |
-| [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml) | Hyperparameters for all multi-level runs (`use_cdf: true`; status pending confirmation) |
+| [`ml_level_lengths.json`](ml_level_lengths.json) | Level lengths used to normalize progress, pinned from all runs of both rounds and the reference policies, so every table uses the same lengths (`ml_summarize.py --write-lengths` rebuilds it) |
+| [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml) | Hyperparameters for all multi-level runs (`use_cdf: true`, sigma_ratio 1.0; status final) |
 | [`config/member1_repro/`](config/member1_repro/) | Member 1's configs for the reproduction. `m1_hl` now uses `hlgauss_cdf_exp2.yaml` (= their `exp2_cdf`); `hlgauss_exp2.yaml` is the PDF original |
-| [`reports/multilevel_report.html`](reports/multilevel_report.html) | Visual report of the first-round results |
+| [`reports/multilevel_report.html`](reports/multilevel_report.html) | Visual report of the results (CDF version, with the PDF comparison) |
 | [`run_multilevel.sh`](run_multilevel.sh) | Slurm launcher: one job per (experiment, seed) |
 | [`smoke_multilevel.sh`](smoke_multilevel.sh) | Pipeline test (`LOCAL=1` without Slurm) and a timing/memory test |
 | [`setup_runpod.sh`](setup_runpod.sh) | One-time environment setup on a Linux GPU machine without Slurm |
 | [`run_multilevel_local.sh`](run_multilevel_local.sh) | Runs the experiments on one machine, `PARALLEL` at a time, in the background |
 | [`check_multilevel.sh`](check_multilevel.sh) | One status line per run: step, speed, latest eval, ETA |
 
-Each run writes to `results_multilevel/<experiment>_seed<N>/`. The first-round HL-Gauss runs (PDF version) were
-moved to [`results_multilevel_pdf/`](results_multilevel_pdf/); the reference policies are in `results_multilevel_eval/`.
+Each run writes to `results_multilevel/<experiment>_seed<N>/` (all 33 runs, CDF version). The first-round HL-Gauss runs
+(PDF version) are in [`results_multilevel_pdf/`](results_multilevel_pdf/); the reference policies are in `results_multilevel_eval/`.
+Checkpoints (`*.pt`) are not in git because they are too large.
 
 | File | Contents |
 |---|---|
@@ -173,8 +175,8 @@ TIER=should bash run_multilevel.sh       # optional extras
 
 # 2. Results
 python ml_summarize.py results_multilevel results_multilevel_eval              # Table A: by test category
-python ml_summarize.py results_multilevel --by type                            # Table B: type-transfer matrix
-python ml_summarize.py results_multilevel --only era_early,era_late --by era   # Table C: era matrix
+python ml_summarize.py results_multilevel results_multilevel_eval --by type    # Table B: type-transfer matrix
+python ml_summarize.py results_multilevel results_multilevel_eval --only era_early,era_late,ref_scripted --by era   # Table C: era matrix
 python ml_summarize.py results_multilevel --only m1_hl,m1_base,s_run,s_run_base,gen_hl,gen_base   # Table D
 ```
 
