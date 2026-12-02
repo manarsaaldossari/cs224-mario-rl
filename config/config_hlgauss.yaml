@@ -35,3 +35,4 @@ hl_gauss:
   min_value: -10.0
   max_value: 600.0
   sigma_ratio: 0.75
+  use_cdf: false          # true → paper-exact CDF smoothing (hl_gauss_cdf.py)
