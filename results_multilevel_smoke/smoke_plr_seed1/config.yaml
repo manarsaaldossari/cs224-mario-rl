@@ -24,7 +24,7 @@ hl_gauss:
   num_bins: 51
   min_value: -70.0
   max_value: 620.0
-  sigma_ratio: 1.5
+  sigma_ratio: 1.0
   use_cdf: true
   enabled: true
 multilevel:
@@ -45,11 +45,11 @@ multilevel:
   eval_epsilon: 0.02
   eval_max_steps: 500
   fullgame_eval: false
-  hparams_file: /ibex/user/shatjj0a/cs224-mario-rl/config/multilevel/hparams.yaml
-  hparams_status: pending
+  hparams_file: configs_generated/plr_sweep/b0.1_r0.1_gae.yaml
+  hparams_status: final
   smoke: true
   plr:
-    score: td1
+    score: gae
     gae_lambda: 0.95
     temperature: 0.1
     staleness: 0.1

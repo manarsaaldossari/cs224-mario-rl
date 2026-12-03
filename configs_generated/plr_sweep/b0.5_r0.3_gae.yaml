@@ -1,0 +1,64 @@
+# PLR sweep point b0.5_r0.3_gae: copy of config/multilevel/hparams.yaml with plr.temperature=0.5, plr.staleness=0.3, plr.score=gae (run_plr_sweep.sh)
+# =============================================================================
+# Hyperparameters for ALL multi-level experiments (ml_train.py).
+#
+# STATUS: FINAL for the second round (CDF version of HL-Gauss: use_cdf: true, paper-exact targets from branch
+#   manar-exp-cdf). Agreed by the team: the hlgauss_exp2 values with sigma_ratio 1.0 instead of 1.5 (the full
+#   sweep for the CDF version could not be run in time). Baseline runs do not depend on hl_gauss.
+# First round (PDF version, sigma_ratio 1.5): results in results_multilevel_pdf/.
+#
+# Originally taken from Member 1's from-scratch sweep (branch manar-exp, results_fromscratch/):
+#   one-at-a-time sweep around bins 51 / range [-70, 620] / sigma 0.75 / lr 2.5e-4 / eps_decay 0.99999,
+#   then the best values combined and confirmed with 3 seeds as "hlgauss_exp2" (lr 1e-4, sigma_ratio 1.5).
+#   Mean stages cleared over the last 5 evals: hlgauss_exp2 1.56 / 1.68 / 1.76 vs. baseline_exp2 (lr 1e-4)
+#   0.84 / 1.24 / 1.08. The baseline uses the same lr, matching baseline_exp2.
+#
+# Caveat: the sweep was run in the single-start setting (start at 1-1, play on through the stages), not with
+# one-level episodes over many levels. See README_FULL_PLAN.md, Phase 5.
+#
+# Write small floats with a decimal point and a signed exponent (1.0e-4, not 1e-4); otherwise YAML reads them as
+# strings. ml_train.py also converts numeric strings as a safety net.
+# =============================================================================
+
+status: final            # pending | final   (pending: ml_train.py refuses to run without --force/--smoke)
+
+training:
+  total_steps: 1_000_000          # per experiment, multiplied by steps_mult in ml_levels.py (gen_hl_long: x3)
+  eval_every: 50_000
+  snapshot_every: 50_000
+
+multilevel:
+  level_sampling: step_balanced   # step_balanced (next episode = level with fewest steps so far) | uniform
+                                  # | plr (Prioritized Level Replay, settings in the plr section below)
+  eval_sets: "all"                # levels evaluated during training (ml_eval.py --levels syntax); all = 29 levels
+  eval_epsilon_games: 0           # extra epsilon-greedy games per level per eval (0 = greedy only, deterministic)
+  eval_epsilon: 0.02
+  eval_max_steps: 10_000          # safety cap per evaluation game
+  fullgame_eval: true             # also play one full game from 1-1 (verify.py protocol) at each eval
+
+plr:                              # used only when level_sampling is plr (plr.py, ml_train.PLRLevelSampler)
+  score: gae                      # td1 = mean |1-step TD error| (default) | gae = mean |GAE|
+  gae_lambda: 0.95                # used only by score: gae (paper's value)
+  temperature: 0.5                # beta of rank prioritization; PLACEHOLDER (paper's Procgen default) until the sweep
+  staleness: 0.3                  # rho, weight of staleness sampling; PLACEHOLDER (paper's Procgen default)
+
+agent:
+  gamma: 0.9
+  lr: 1.0e-4                      # sweep winner (1e-3 / 5e-4 / 2.5e-4 / 1e-4)
+  batch_size: 32
+  buffer_capacity: 30_000
+  min_buffer_size: 5_000
+  learn_every: 1
+  sync_every: 2_000
+  eps_start: 1.0                  # from scratch: full exploration (required, checked by ml_train.py)
+  eps_end: 0.05
+  eps_decay: 0.99999              # kept in hlgauss_exp2 (0.9999 looked slightly better on 1 seed, not confirmed)
+  grad_clip: 10.0
+
+hl_gauss:                         # used by HL-Gauss experiments; ignored by baseline experiments
+  num_bins: 51                    # sweep base; kept in hlgauss_exp2
+  min_value: -70.0                # range sweep: [-70, 620] kept (covers traced targets ~[-64, 613])
+  max_value: 620.0
+  sigma_ratio: 1.0                # team choice for the CDF version (first round, PDF: 1.5; paper default 0.75)
+  use_cdf: true                   # paper-exact CDF targets (hl_gauss_cdf.py, branch manar-exp-cdf); false = PDF version
+                                  # CDF: 51 bins of width 690/51 = 13.53, centers -63.2 ... 613.2, sigma = 1.0 x 13.53 = 13.5
