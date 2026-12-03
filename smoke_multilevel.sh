@@ -10,6 +10,8 @@
 #   level sampling, training, per-level eval, logging, snapshots, reloading final.pt in ml_eval.py and verify.py,
 #   a reference policy, and ml_summarize.py.  Look for "SMOKE OK" at the end of the log.
 #   PLR: the plr.py self-tests and a PLR run of the smoke experiment (smoke_plr_seed1, next to smoke_seed1).
+#   PER: the per.py self-tests and PER runs of the smoke experiment, alone and with PLR (smoke_per_seed1,
+#   smoke_plr_per_seed1).
 # Stage 2: gen_hl (15 training levels) for 5k steps with the FULL evaluation (29 levels + a full game) at
 #   steps 0 and 5000. Measures training speed, evaluation time and memory with 15 training + 29 eval envs.
 #   Use steps_per_sec and eval_min in results_multilevel_smoke/gen_hl_seed1/progress.csv to set HOURS_PER_M:
@@ -35,6 +37,10 @@ python ml_summarize.py ${OUT} --by split
 python plr.py
 python ml_train.py --experiment smoke --seed 1 --smoke --sampling plr
 test -s ${OUT}/smoke_plr_seed1/plr_stats.csv && test -s ${OUT}/smoke_plr_seed1/plr_levels.csv
+python per.py
+python ml_train.py --experiment smoke --seed 1 --smoke --replay per
+python ml_train.py --experiment smoke --seed 1 --smoke --sampling plr --replay per
+test -s ${OUT}/smoke_per_seed1/per_stats.csv && test -s ${OUT}/smoke_plr_per_seed1/per_stats.csv && test -s ${OUT}/smoke_plr_per_seed1/plr_levels.csv
 echo "SMOKE OK"
 EOF
 )

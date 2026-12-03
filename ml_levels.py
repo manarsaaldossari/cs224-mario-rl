@@ -65,7 +65,9 @@ ERA_MATRIX = {
 #   tier       must | should | could   (compute priority, README section 8)
 #   steps_mult multiplier on training.total_steps from the hyperparameter file
 #   sampling   optional level_sampling for this experiment (step_balanced | uniform | plr); absent = the
-#              hyperparameter file's value. PLR experiments end in "_plr", so they never share a name.
+#              hyperparameter file's value. PLR experiments have the name token "plr", so they never share a name.
+#   replay     optional replay for this experiment (uniform | per); absent = the hyperparameter file's value.
+#              PER experiments have the name token "per".
 # ---------------------------------------------------------------------------
 S_RUN = ["1-1", "1-2", "2-1", "3-2", "5-1", "5-2", "6-2"]
 S_ATH = ["1-3", "2-3", "3-3", "6-3"]
@@ -101,12 +103,19 @@ EXPERIMENTS = {
     # PLR branch: Prioritized Level Replay instead of step-balanced sampling (compare with gen_hl)
     "gen_hl_plr": dict(train=TRAIN, method="hlgauss", phase=4, tier="plr", steps_mult=1, sampling="plr",
                        note="Generalist, all 15 train levels, HL-Gauss, PLR level sampling"),
+    # PER branch: prioritized experience replay, alone (compare with gen_hl) and with PLR (compare with gen_hl_plr)
+    "gen_hl_per": dict(train=TRAIN, method="hlgauss", phase=4, tier="per", steps_mult=1, replay="per",
+                       note="Generalist, all 15 train levels, HL-Gauss, prioritized experience replay"),
+    "gen_hl_plr_per": dict(train=TRAIN, method="hlgauss", phase=4, tier="per", steps_mult=1, sampling="plr",
+                           replay="per", note="Generalist, all 15 train levels, HL-Gauss, PLR + prioritized "
+                                                 "experience replay"),
     # Not part of the study: a tiny multi-type run for smoke tests only
     "smoke": dict(train=["1-1", "1-3", "2-4"], method="hlgauss", phase=0, tier="smoke", steps_mult=1,
                   note="Smoke test only"),
 }
-TIERS = ("must", "should", "could", "plr")
+TIERS = ("must", "should", "could", "plr", "per")
 SAMPLINGS = ("step_balanced", "uniform", "plr")
+REPLAYS = ("uniform", "per")
 
 # ---------------------------------------------------------------------------
 # Reproductions of Member 1's single-start models (their checkpoints are not available).
@@ -182,7 +191,10 @@ def check() -> None:
         assert len(set(e["train"])) == len(e["train"]), f"{name} lists a level twice"
         assert e["method"] in ("hlgauss", "baseline"), f"{name}: unknown method"
         assert e.get("sampling", "step_balanced") in SAMPLINGS, f"{name}: unknown sampling"
-        assert (e.get("sampling") == "plr") == name.endswith("_plr"), f"{name}: PLR runs and only they end in _plr"
+        assert e.get("replay", "uniform") in REPLAYS, f"{name}: unknown replay"
+        tokens = name.split("_")
+        assert (e.get("sampling") == "plr") == ("plr" in tokens), f"{name}: PLR runs and only they have the token plr"
+        assert (e.get("replay") == "per") == ("per" in tokens), f"{name}: PER runs and only they have the token per"
     assert sorted(map(level_type, ERA_EARLY)) == sorted(map(level_type, ERA_LATE)), "era models must match types"
     assert all(level_era(lvl) == "early" for lvl in ERA_EARLY) and all(level_era(lvl) == "late" for lvl in ERA_LATE)
     for era, levels in ERA_MATRIX.items():
@@ -206,7 +218,8 @@ def _print_overview() -> None:
     for name, e in EXPERIMENTS.items():
         print(f"  {name:<14} phase {e['phase']}  {e['tier']:<6} {e['method']:<8} x{e['steps_mult']}  "
               f"{len(e['train']):>2} levels: {' '.join(e['train'])}"
-              + (f"  [sampling: {e['sampling']}]" if "sampling" in e else ""))
+              + (f"  [sampling: {e['sampling']}]" if "sampling" in e else "")
+              + (f"  [replay: {e['replay']}]" if "replay" in e else ""))
     print("\nAll consistency checks passed.")
 
 

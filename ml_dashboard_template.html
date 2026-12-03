@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mario Experiments Dashboard</title>
+<!-- Template for ml_dashboard.py: edit here, then re-run the script. The data is injected at the marker below. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lab's results board, dense and exact, read by a student checking every number
+   IDEA a lab poster for one study: the finding in a blue title band, panels of small multiples on one scale
+   PICTURE validation seed strips: every seed as a dot, so the noise is visible next to the gaps
+   COLOUR oxford blue band, white panels, grey for the step-balanced reference, 4 validated hues for PLR, magenta marks the pick
+   TYPE Red Hat Display 700 titles + Red Hat Text
+   LAYOUT laptop: band, tabs, one control row, panels in a grid; phone: everything stacks, tables scroll */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#070f26);--panel:light-dark(#ffffff,#0f1a38);--ink:light-dark(#121826,#eef1f7);--ink2:light-dark(#5b6475,#9aa3b8);--rule:light-dark(#e3e7ef,#22305a);--axis:light-dark(#c2c8d4,#3a4870);--band:light-dark(#0b1f4b,#0a183c);--acc:light-dark(#e0115f,#ff4d8d);
+--base:light-dark(#5c6370,#b4bac6);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--s6:light-dark(#008a17,#0aac23);--s7:light-dark(#6a4ce2,#9887ef);--s8:light-dark(#ec4647,#eb6263);
+--seq:light-dark(#1757ac,#6aabf1);--pos:light-dark(#257de0,#338ced);--neg:light-dark(#ec4647,#eb6263)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Red Hat Text",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.08;text-wrap:balance;font-weight:700}
+h2{font-size:19px;line-height:1.25;font-weight:700}
+h3{font-size:15px;font-weight:600;letter-spacing:0}
+.top{background:var(--band);color:#fff;padding:22px max(4vw,16px) 0}
+.top .meta{color:#c5cee6;font-size:14px;margin:8px 0 0;max-width:80ch}
+.toprow{display:flex;gap:16px 28px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.lock{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:8px 10px 8px 14px;font-size:14px;white-space:nowrap}
+.lock b{font-weight:600}
+.tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+.tabs a{flex:none;color:#c5cee6;text-decoration:none;padding:11px 14px;border-radius:8px 8px 0 0;font-weight:500;font-size:15px}
+.tabs a:hover{color:#fff;background:rgba(255,255,255,.07)}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.wrap{padding:16px max(4vw,16px) 48px;max-width:1400px;margin:0 auto}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:4px 0 16px;border-bottom:1px solid var(--rule);margin-bottom:18px}
+.ctrl label,.inl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 12px 6px 9px;font:inherit;font-size:14px;cursor:pointer;min-height:36px}
+.chip i{width:14px;height:3px;border-radius:2px;background:var(--c)}
+.chip[aria-pressed=false]{opacity:.45}
+.chip[aria-pressed=false] i{background:var(--axis)}
+button,select,input{font:inherit}
+select,.btn{min-height:38px;border:1px solid var(--axis);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 10px;font-size:15px}
+.btn{cursor:pointer;font-weight:600}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=range]{width:min(320px,60vw);accent-color:var(--band)}
+.stepv{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink);min-width:5.5em}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.g2{display:grid;gap:16px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media(max-width:900px){.g2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px 16px 14px}
+.panel>p.sub,.sub{color:var(--ink2);font-size:14px;margin:4px 0 10px}
+.note{font-size:14px;color:var(--ink2);max-width:90ch}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,12.5em),1fr));margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:10px 14px;border-top:3px solid var(--c)}
+.kpi .n{font:700 clamp(24px,2.6vw,30px)/1.1 "Red Hat Display",system-ui,sans-serif;margin:4px 0 2px}
+.kpi .l{font-size:14px;font-weight:600}
+.kpi .d{font-size:13px;color:var(--ink2)}
+.kpi .pk{font-size:12px;font-weight:600;color:var(--acc)}
+.kpi.pick{box-shadow:inset 0 0 0 2px var(--acc)}
+.fig{position:relative;min-height:240px}
+.fig.tall{min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font-size:12px;fill:var(--ink2);paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+.strip{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:0 10px;align-items:center}
+.strip .lab{font-size:14px;display:flex;gap:7px;align-items:center;padding:7px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .lab i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--c)}
+.track{position:relative;height:34px;border-bottom:1px solid var(--rule)}
+.track .sd{position:absolute;top:15px;height:4px;border-radius:2px;background:color-mix(in oklab,var(--c) 30%,transparent)}
+.track .dot{position:absolute;top:9px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--c);border:2px solid var(--panel);cursor:default}
+.track .dot::after{content:"";position:absolute;inset:-6px}
+.track .mu{position:absolute;top:5px;width:2px;height:24px;margin-left:-1px;background:var(--ink)}
+.track .ref{position:absolute;top:0;bottom:0;width:0;border-left:1px solid var(--base);opacity:.7}
+.axisrow{position:relative;height:22px;font-size:12px;color:var(--ink2)}
+.axisrow span{position:absolute;transform:translateX(-50%);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--ink2);font-size:13px;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+td .sw{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:7px}
+td small{color:var(--ink2)}
+tr.base td{font-weight:600}
+.mx td,.mx th{text-align:center;vertical-align:middle}
+.mx td{padding:12px;border:1px solid var(--rule)}
+.mx .big{font:700 20px/1.1 "Red Hat Display",system-ui,sans-serif}
+.bars .row{display:grid;grid-template-columns:4.5em minmax(0,1fr);align-items:center;gap:10px;min-height:26px}
+.bars .lane{position:relative;height:22px;border-left:1px solid var(--axis)}
+.bars .lane .u{position:absolute;top:-2px;bottom:-2px;border-left:1px solid var(--axis)}
+.bars .lane b{position:absolute;top:5px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--c);border:2px solid var(--panel)}
+.locked{border:1px dashed var(--axis);border-radius:12px;padding:18px;color:var(--ink2);font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.tip{position:fixed;z-index:9;pointer-events:none;background:var(--panel);color:var(--ink);border:1px solid var(--axis);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.14);max-width:300px;display:none}
+.tip .h{color:var(--ink2);margin-bottom:4px}
+.tip .r{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tip .r i{width:12px;height:2px;background:var(--c)}
+.tip .r b{min-width:3.6em;font-variant-numeric:tabular-nums}
+.modal{position:fixed;inset:0;background:rgba(5,12,30,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal>div{background:var(--panel);color:var(--ink);border-radius:14px;max-width:520px;padding:22px}
+.modal p{margin:10px 0 18px}
+.modal .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink2);margin-top:6px;align-items:center}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:5px}
+.ramp{display:inline-block;width:120px;height:10px;border-radius:3px;background:linear-gradient(90deg,color-mix(in oklab,var(--seq) 4%,var(--panel)),var(--seq));vertical-align:middle;margin:0 6px}
+.hide{display:none!important}
+@media(max-width:600px){.strip{grid-template-columns:7.6em minmax(0,1fr)}.strip .lab{font-size:13px}table{font-size:13px}th,td{padding:6px 5px}.lock{white-space:normal}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="toprow">
+    <div>
+      <h1 id="title">Experiment dashboard</h1>
+      <p class="meta" id="meta"></p>
+    </div>
+    <div class="lock" id="lockbox"></div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Views">
+    <a href="#selection">Selection (validation)</a><a href="#curves">Learning curves</a><a href="#breakdown">Breakdown</a><a href="#sampling">Level sampling</a><a href="#health">Training health</a><a href="#runs">Runs &amp; configs</a>
+  </nav>
+</header>
+<main class="wrap">
+  <div class="ctrl" id="ctrl">
+    <label for="step">Evaluation step <input type="range" id="step" min="0" max="1" value="1"> <span class="stepv" id="stepv"></span></label>
+    <label for="smooth">Average over <select id="smooth"><option value="1">last evaluation</option><option value="3">last 3 evaluations</option><option value="5">last 5 evaluations</option></select></label>
+    <div class="chips" id="chips" role="group" aria-label="Show or hide groups"></div>
+  </div>
+  <section id="view"></section>
+</main>
+<div class="tip" id="tip" role="status"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div>
+  <h2 id="mt">Reveal test levels?</h2>
+  <p>β and ρ are chosen on the validation levels only. Test numbers are for reporting the chosen setting, not for choosing it. Fix your choice on the Selection tab first; reloading the page hides the test levels again.</p>
+  <div class="acts"><button class="btn" id="mno">Keep hidden</button><button class="btn acc" id="myes">Reveal test levels</button></div>
+</div></div>
+<script>
+{
+const D = /*__DASHBOARD_DATA__*/null;
+
+// ---------- PURE-START (aggregation; checked against ml_summarize.py) ----------
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const sdev = a => { if (a.length < 2) return a.length ? 0 : null; const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+const lastStep = r => r.steps[r.steps.length - 1];
+// one run at one step over `levels`: key "prog" mean progress rate % (capped), "comp" completion %, "clr" stages cleared (count)
+function runAt(run, levels, step, key) {
+  const i = run.steps.indexOf(step == null ? lastStep(run) : step);
+  if (i < 0) return null;
+  const v = [], src = key === "clr" ? "comp" : key;     // "clr": number of stages cleared (sum of 0/1 passes)
+  for (const lv of levels) { const x = run[src][lv] ? run[src][lv][i] : null; if (x != null) v.push(key === "comp" ? 100 * x : x); }
+  return v.length ? (key === "clr" ? v.reduce((a, b) => a + b, 0) : mean(v)) : null;
+}
+// same, averaged over the k evaluations ending at `step` (k = 1 is ml_summarize's rule)
+function runAtK(run, levels, step, key, k) {
+  const i = run.steps.indexOf(step == null ? lastStep(run) : step);
+  if (i < 0) return null;
+  const v = [];
+  for (let j = Math.max(0, i - k + 1); j <= i; j++) { const x = runAt(run, levels, run.steps[j], key); if (x != null) v.push(x); }
+  return v.length ? mean(v) : null;
+}
+function levelsOf(g, col) { return col === "__own_train__" ? g.train : col; }
+// mean ± std over seeds; returns {m, s, n, seeds:[{seed, v}]}
+function agg(data, g, levels, step, key, k) {
+  const seeds = [];
+  for (const ri of g.runs) { const r = data.runs[ri]; const v = runAtK(r, levels, step, key, k || 1); if (v != null) seeds.push({ seed: r.seed, v }); }
+  const vs = seeds.map(x => x.v);
+  return { m: mean(vs), s: sdev(vs), n: vs.length, seeds };
+}
+// ---------- PURE-END ----------
+
+if (!D) { document.getElementById("title").textContent = "No data: run python ml_dashboard.py"; }
+else {
+const NS = "http://www.w3.org/2000/svg";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtStep = s => s == null ? "final" : s >= 1e6 ? +(s / 1e6).toFixed(2) + "M" : s >= 1e3 ? +(s / 1e3).toFixed(0) + "k" : String(s);
+const f0 = x => x == null ? "–" : x.toFixed(0);
+const f1 = x => x == null ? "–" : x.toFixed(1);
+const fN = x => x == null ? "–" : Math.abs(x) >= 1000 ? x.toFixed(0) : Math.abs(x) >= 10 ? x.toFixed(1) : Math.abs(x) >= 1 ? x.toFixed(2) : x.toPrecision(2);
+const sign = x => (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(x).toFixed(1);
+
+const LV = Object.fromEntries(D.levels.map(l => [l.id, l]));
+const ALL_STEPS = [...new Set(D.runs.flatMap(r => r.steps))].sort((a, b) => a - b);
+const BASE = D.groups.find(g => g.family === "baseline");
+let k = 0;
+for (const g of D.groups) { const f = D.families.find(f => f.id === g.family); g.short = f && g.family !== "baseline" && g.label.startsWith(f.label + " ") ? g.label.slice(f.label.length + 1) : g.label; }
+for (const g of D.groups) g.color = g.family === "baseline" ? "var(--base)" : (++k <= 8 ? `var(--s${k})` : "var(--axis)");
+const runsOf = g => g.runs.map(i => D.runs[i]);
+const hasLog = (g, f) => runsOf(g).some(r => r.logs[f]);
+
+const st = { step: null, k: 1, unlocked: false, off: new Set(), mode: "split", key: "prog", lvl: D.val[0], delta: false,
+  heat: { g: (D.groups.find(g => hasLog(g, "plr_levels.csv")) || D.groups[0]).id, seed: "mean", log: "plr_levels.csv", col: "p_replay", share: false },
+  conc: "neff", share: "steps_total", bkey: "prog" };
+const shown = () => D.groups.filter(g => !st.off.has(g.id));
+const allowed = lv => st.unlocked || LV[lv].split === "train" || LV[lv].split === "val";
+const colOK = (levels, g) => (levels === "__own_train__" ? g.train : levels).every(allowed);
+
+// ---------- tooltip ----------
+const tip = $("#tip");
+function showTip(ev, head, rows) {
+  tip.replaceChildren();
+  const h = document.createElement("div"); h.className = "h"; h.textContent = head; tip.append(h);
+  for (const [c, v, l] of rows) {
+    const r = document.createElement("div"); r.className = "r"; r.style.setProperty("--c", c);
+    const i = document.createElement("i"); const b = document.createElement("b"); b.textContent = v; const s = document.createElement("span"); s.textContent = l;
+    r.append(i, b, s); tip.append(r);
+  }
+  tip.style.display = "block";
+  const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+
+// ---------- charts ----------
+let observers = [];
+function nice(lo, hi, n) {
+  if (lo === hi) { hi = lo + 1; }
+  const span = hi - lo, step0 = Math.pow(10, Math.floor(Math.log10(span / n))), err = span / n / step0;
+  const step = step0 * (err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1);
+  const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) t.push(+v.toPrecision(12));
+  return { lo: Math.min(lo, t[0]), hi: Math.max(hi, t[t.length - 1]), t };
+}
+// series: [{c, w, o, pts:[[x,y]], label, main}]
+function lineChart(box, series, opt = {}) {
+  const svg = document.createElementNS(NS, "svg"); box.append(svg);
+  const pts = series.flatMap(s => s.pts).filter(p => p[1] != null);
+  if (!pts.length) { box.textContent = "No data for this selection."; box.style.minHeight = "60px"; return; }
+  const xs = [...new Set(pts.map(p => p[0]))].sort((a, b) => a - b);
+  let ylo = opt.ymin != null ? opt.ymin : Math.min(...pts.map(p => p[1])), yhi = opt.ymax != null ? opt.ymax : Math.max(...pts.map(p => p[1]));
+  if (opt.ymin == null && ylo > 0 && ylo < yhi * 0.35) ylo = 0;
+  let geo;
+  const draw = () => {
+    const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+    const m = { l: 48, r: 14, t: 10, b: 26 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const xt = nice(0, xs[xs.length - 1], W < 520 ? 3 : 5), yt = nice(ylo, yhi, H < 220 ? 3 : 5);
+    const X = x => m.l + (x - xt.lo) / (xt.hi - xt.lo) * iw, Y = y => m.t + ih - (y - yt.lo) / (yt.hi - yt.lo) * ih;
+    let h = "";
+    for (const t of yt.t) h += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--rule)"/><text x="${m.l - 6}" y="${Y(t) + 4}" text-anchor="end">${esc(String(+t.toPrecision(6)) + (opt.unit || ""))}</text>`;
+    for (const t of xt.t) h += `<text x="${X(t)}" y="${H - 6}" text-anchor="middle">${fmtStep(t)}</text>`;
+    h += `<line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ih}" y2="${m.t + ih}" stroke="var(--axis)"/>`;
+    if (opt.ref != null) h += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" stroke="var(--axis)" stroke-width="1.5"/><text x="${W - m.r}" y="${Y(opt.ref) - 5}" text-anchor="end">${esc(opt.refLabel || "")}</text>`;
+    if (opt.mark != null) h += `<line x1="${X(opt.mark)}" x2="${X(opt.mark)}" y1="${m.t}" y2="${m.t + ih}" stroke="var(--acc)" stroke-width="1" opacity=".6"/>`;
+    for (const s of series) {
+      let d = "", pen = false;
+      for (const [x, y] of s.pts) { if (y == null) { pen = false; continue; } d += (pen ? "L" : "M") + X(x).toFixed(1) + "," + Y(y).toFixed(1); pen = true; }
+      h += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w || 2}" stroke-opacity="${s.o || 1}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+    h += `<line class="xh" y1="${m.t}" y2="${m.t + ih}" stroke="var(--ink2)" stroke-width="1" visibility="hidden"/><rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+    svg.innerHTML = h; geo = { X, m, iw };
+  };
+  const at = (ev, xi) => {
+    const x = xs[xi], line = svg.querySelector(".xh"); line.setAttribute("x1", geo.X(x)); line.setAttribute("x2", geo.X(x)); line.setAttribute("visibility", "visible");
+    const rows = series.filter(s => s.main).map(s => { const p = s.pts.find(p => p[0] === x); return [s.c, p && p[1] != null ? (opt.yfmt ? opt.yfmt(p[1]) : fN(p[1])) : "–", s.label, p ? p[1] : -Infinity]; }).sort((a, b) => b[3] - a[3]);
+    showTip(ev, (opt.title ? opt.title + " · " : "") + "step " + fmtStep(x), rows);
+  };
+  let cur = xs.length - 1;
+  svg.addEventListener("pointermove", ev => {
+    const r = svg.getBoundingClientRect(), px = ev.clientX - r.left; let best = 0;
+    xs.forEach((x, i) => { if (Math.abs(geo.X(x) - px) < Math.abs(geo.X(xs[best]) - px)) best = i; }); cur = best; at(ev, best);
+  });
+  svg.addEventListener("pointerleave", () => { hideTip(); const l = svg.querySelector(".xh"); if (l) l.setAttribute("visibility", "hidden"); });
+  box.tabIndex = 0; box.setAttribute("role", "img"); box.setAttribute("aria-label", opt.title || "chart");
+  box.addEventListener("keydown", ev => {
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return; ev.preventDefault();
+    cur = Math.max(0, Math.min(xs.length - 1, cur + (ev.key === "ArrowRight" ? 1 : -1)));
+    const r = box.getBoundingClientRect(); at({ clientX: r.left + geo.X(xs[cur]), clientY: r.top + 20 }, cur);
+  });
+  box.addEventListener("blur", hideTip);
+  const ro = new ResizeObserver(draw); ro.observe(box); observers.push(ro);
+}
+function groupSeries(gs, valueFn) {   // seeds faint behind the group mean
+  const out = [];
+  for (const g of gs) {
+    const rs = runsOf(g), xs = [...new Set(rs.flatMap(r => valueFn(r).map(p => p[0])))].sort((a, b) => a - b);
+    const per = rs.map(r => new Map(valueFn(r)));
+    for (const p of per) out.push({ c: g.color, w: 1, o: .28, pts: [...p] });
+    out.push({ c: g.color, w: g === BASE ? 2.5 : 2, main: true, label: g.label,
+      pts: xs.map(x => { const v = per.map(p => p.get(x)).filter(v => v != null); return [x, v.length ? mean(v) : null]; }) });
+  }
+  return out;
+}
+function legend(gs) {
+  return `<div class="legend">${gs.map(g => `<span style="--c:${g.color}"><i></i>${esc(g.label)}</span>`).join("")}<span>thin lines: individual seeds</span></div>`;
+}
+function heatmap(box, rowsL, cols, val, fmt, title) {
+  const svg = document.createElementNS(NS, "svg"); box.append(svg);
+  const all = val.flat().filter(v => v != null), vmax = all.length ? Math.max(...all) : 1, vmin = Math.min(0, ...all);
+  const draw = () => {
+    const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+    const m = { l: 44, r: 8, t: 6, b: 24 }, cw = (W - m.l - m.r) / cols.length, rh = (H - m.t - m.b) / rowsL.length;
+    let h = "";
+    rowsL.forEach((r, i) => { h += `<text x="${m.l - 6}" y="${m.t + rh * i + rh / 2 + 4}" text-anchor="end">${esc(r)}</text>`; });
+    const every = Math.ceil(cols.length / Math.max(2, Math.floor((W - m.l) / 46)));
+    cols.forEach((c, j) => { if (j % every === 0 || j === cols.length - 1) h += `<text x="${m.l + cw * j + cw / 2}" y="${H - 6}" text-anchor="middle">${fmtStep(c)}</text>`; });
+    rowsL.forEach((r, i) => cols.forEach((c, j) => {
+      const v = val[i][j], pct = v == null ? 0 : 4 + 96 * (v - vmin) / ((vmax - vmin) || 1);
+      h += `<rect data-i="${i}" data-j="${j}" x="${m.l + cw * j + 1}" y="${m.t + rh * i + 1}" width="${Math.max(1, cw - 2)}" height="${Math.max(1, rh - 2)}" rx="2" fill="${v == null ? "var(--bg)" : `color-mix(in oklab,var(--seq) ${pct.toFixed(0)}%,var(--panel))`}"/>`;
+    }));
+    svg.innerHTML = h;
+  };
+  svg.addEventListener("pointermove", ev => {
+    const t = ev.target; if (t.tagName !== "rect") { hideTip(); return; }
+    const i = +t.dataset.i, j = +t.dataset.j; showTip(ev, `${title} · ${rowsL[i]} · step ${fmtStep(cols[j])}`, [["var(--seq)", fmt(val[i][j]), ""]]);
+  });
+  svg.addEventListener("pointerleave", hideTip);
+  const ro = new ResizeObserver(draw); ro.observe(box); observers.push(ro);
+  return { vmin, vmax };
+}
+
+// ---------- header, controls ----------
+const views = ["selection", "curves", "breakdown", "sampling", "health", "runs"];
+const view = () => views.includes(location.hash.slice(1)) ? location.hash.slice(1) : "selection";
+$("#meta").textContent = `${D.groups.length} groups, ${D.runs.length} runs (${D.runs.filter(r => r.done).length} finished). Evaluation criteria: progress rate per stage = max_x / pinned level length, capped at 100%; stage cleared = flag or axe reached (pass / not pass). Each stage is played alone from its start by the greedy policy; mean ± std over seeds, as ml_summarize.py. Built ${D.generated}` + (D.git.commit ? ` from ${D.git.branch} @ ${D.git.commit}.` : ".");
+const slider = $("#step"); slider.max = ALL_STEPS.length; slider.value = ALL_STEPS.length;
+slider.addEventListener("input", () => { const i = +slider.value; st.step = i >= ALL_STEPS.length ? null : ALL_STEPS[i]; render(); });
+$("#smooth").addEventListener("change", e => { st.k = +e.target.value; render(); });
+$("#chips").innerHTML = D.groups.map(g => `<button class="chip" type="button" aria-pressed="true" data-g="${esc(g.id)}" style="--c:${g.color}"><i></i>${esc(g.label)}</button>`).join("");
+{ // one select per text-valued parameter (e.g. score: TD / GAE): shows only the matching groups, baseline always kept
+  const cat = {};
+  for (const g of D.groups) for (const [k2, x] of Object.entries(g.params)) if (typeof x === "string") (cat[k2] = cat[k2] || new Set()).add(x);
+  const ctrl = $("#ctrl");
+  for (const [k2, vals] of Object.entries(cat)) {
+    if (vals.size < 2) continue;
+    const lab = document.createElement("label"); lab.className = "inl"; lab.textContent = k2 + " ";
+    const sel = document.createElement("select"); sel.id = "pf-" + k2.replace(/\W/g, "");
+    for (const x of ["all", ...vals]) { const o = document.createElement("option"); o.value = x; o.textContent = x === "all" ? "all" : x; sel.append(o); }
+    sel.onchange = () => { for (const g of D.groups) { if (!(k2 in g.params)) continue; const on = sel.value === "all" || g.params[k2] === sel.value; on ? st.off.delete(g.id) : st.off.add(g.id); } document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(!st.off.has(c.dataset.g)))); render(); };
+    lab.append(sel); ctrl.insertBefore(lab, $("#chips"));
+  }
+}
+$("#chips").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return; const id = b.dataset.g;
+  st.off.has(id) ? st.off.delete(id) : st.off.add(id); b.setAttribute("aria-pressed", String(!st.off.has(id))); render();
+});
+function lockbox() {
+  $("#lockbox").innerHTML = st.unlocked
+    ? `<span>Test levels <b>visible</b></span><button class="btn ghost" id="relock" type="button">Hide again</button>`
+    : `<span>Test levels <b>hidden</b></span><button class="btn ghost" id="unlock" type="button">Reveal…</button>`;
+  const u = $("#unlock"), r = $("#relock");
+  if (u) u.onclick = () => { $("#modal").style.display = "flex"; $("#mno").focus(); };
+  if (r) r.onclick = () => { st.unlocked = false; lockbox(); render(); };
+}
+$("#mno").onclick = () => { $("#modal").style.display = "none"; };
+$("#myes").onclick = () => { $("#modal").style.display = "none"; st.unlocked = true; lockbox(); render(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#modal").style.display = "none"; });
+const lockedNote = what => `<div class="locked">Hidden while you choose on validation: ${esc(what)}. <button class="btn" type="button" data-unlock>Reveal test levels…</button></div>`;
+document.addEventListener("click", e => { if (e.target.closest("[data-unlock]")) { $("#modal").style.display = "flex"; $("#mno").focus(); } });
+
+// ---------- views ----------
+const VAL = D.val;
+function viewSelection() {
+  const gs = shown(), sk = st.step, kk = st.k;
+  const TR = D.modes.split[0][1];
+  const v = gs.map(g => ({ g, a: agg(D, g, VAL, sk, "prog", kk), vc: agg(D, g, VAL, sk, "clr", kk), t: agg(D, g, TR, sk, "prog", kk), tc: agg(D, g, TR, sk, "clr", kk) }));
+  const base = v.find(x => x.g === BASE), cands = v.filter(x => x.g !== BASE && x.a.m != null);
+  const best = cands.length ? cands.reduce((a, b) => b.a.m > a.a.m ? b : a) : null;
+  const when = sk == null ? "the final checkpoint" : "step " + fmtStep(sk);
+  const avg = kk > 1 ? `, averaged over the last ${kk} evaluations` : "";
+  let title = "Validation selection";
+  if (best && base && base.a.m != null) {
+    const d = best.a.m - base.a.m, noise = Math.max(best.a.s || 0, base.a.s || 0);
+    title = d < 0 ? `At ${when}, no PLR setting beats step-balanced on validation` : `At ${when}, ${best.g.label} leads step-balanced on validation by ${d.toFixed(1)} points`;
+    if (Math.abs(d) < noise) title += d < 0 ? ", but the gap is smaller than the seed spread" : ", within the seed spread";
+  } else if (best) title = `Best on validation at ${when}: ${best.g.label}`;
+  $("#title").textContent = title;
+  const kp = v.map(x => `<div class="kpi${best && x === best ? " pick" : ""}" style="--c:${x.g.color}"><div class="l">${esc(x.g.label)}</div>${best && x === best ? `<div class="pk">best PLR setting on validation</div>` : ""}<div class="n">${f1(x.a.m)}%</div><div class="d">± ${f1(x.a.s)} · ${x.a.n} seeds${base && x !== base && base.a.m != null && x.a.m != null ? " · " + sign(x.a.m - base.a.m) + " vs base" : ""}</div><div class="d">stages cleared: ${f1(x.vc.m)} of ${VAL.length} val · ${f1(x.tc.m)} of ${TR.length} train</div><div class="d">train progress rate ${f0(x.t.m)}%</div></div>`).join("");
+  const panels = [["Validation (" + VAL.join(", ") + ")", VAL], ...VAL.map(l => ["Level " + l + (LV[l].provisional ? " *" : ""), [l]])];
+  const stripPanel = (name, lv) => {
+    const rows = gs.map(g => ({ g, a: agg(D, g, lv, sk, "prog", kk) }));
+    const b = rows.find(r => r.g === BASE);
+    return `<div class="panel"><h3>${esc(name)}</h3><p class="sub">Progress rate %, ${esc(when)}${esc(avg)}. Dots: seeds; tick: mean; bar: ± std${b ? "; grey rule: step-balanced mean" : ""}.</p><div class="strip">${rows.map(r => `<div class="lab" style="--c:${r.g.color}" title="${esc(r.g.label)}"><i></i>${esc(r.g.short)}</div><div class="track" style="--c:${r.g.color}">${b && b.a.m != null ? `<span class="ref" style="left:${b.a.m}%"></span>` : ""}${r.a.m != null ? `<span class="sd" style="left:${Math.max(0, r.a.m - r.a.s)}%;width:${Math.min(100, r.a.m + r.a.s) - Math.max(0, r.a.m - r.a.s)}%"></span>` : ""}${r.a.seeds.map(s => `<span class="dot" tabindex="0" data-tt="${esc(r.g.label)} · seed ${s.seed}" data-v="${s.v.toFixed(1)}%" style="left:${s.v}%"></span>`).join("")}${r.a.m != null ? `<span class="mu" style="left:${r.a.m}%"></span>` : ""}</div>`).join("")}<span></span><div class="axisrow">${[0, 25, 50, 75, 100].map(t => `<span style="left:${t}%">${t}</span>`).join("")}</div></div></div>`;
+  };
+  const strips = panels.map(([name, lv]) => stripPanel(name, lv)).join("") + (() => {   // test levels, aggregated: one dot per seed = its mean over all test levels; behind the lock
+    const TE = D.modes.split[2][1];
+    if (!st.unlocked) return `<div class="panel"><h3>Test (${TE.length} levels)</h3>${lockedNote("the test seeds")}</div>`;
+    return stripPanel(`Test: mean over ${TE.length} levels (report only, not for choosing)`, TE);
+  })();
+  // grid matrices: first two numeric params as rows/columns, one table per value of the other params (e.g. score)
+  const fam = shown().filter(g => g.family !== "baseline" && Object.values(g.params).filter(x => typeof x === "number").length >= 2);
+  let mx = "";
+  if (fam.length) {
+    const keys = Object.keys(fam[0].params), [p1, p2] = keys.filter(k2 => typeof fam[0].params[k2] === "number"), rest = keys.filter(k2 => k2 !== p1 && k2 !== p2);
+    const restKey = g => rest.map(k2 => g.params[k2]).join(" · ");
+    const panelsK = [...new Set(fam.map(restKey))];
+    const a = [...new Set(fam.map(g => g.params[p1]))].sort((x, y) => x - y), b = [...new Set(fam.map(g => g.params[p2]))].sort((x, y) => x - y);
+    const cell = (gs2, x, y) => { const g = gs2.find(g => g.params[p1] === x && g.params[p2] === y); if (!g) return "<td>–</td>"; const r = agg(D, g, VAL, sk, "prog", kk), d = base && base.a.m != null && r.m != null ? r.m - base.a.m : null; const tint = d == null ? "" : `background:color-mix(in oklab,var(${d >= 0 ? "--pos" : "--neg"}) ${Math.min(45, Math.abs(d) * 3).toFixed(0)}%,var(--panel))`; return `<td style="${tint}" title="${esc(g.label)}"><div class="big">${f1(r.m)}</div><small>± ${f1(r.s)}${d != null ? " · " + sign(d) : ""}</small></td>`; };
+    const table = rk => { const gs2 = fam.filter(g => restKey(g) === rk); return `<div>${rk ? `<h3 style="margin:0 0 6px">${esc(rest.length === 1 ? rest[0] + ": " + rk : rk)}</h3>` : ""}<div class="scroll"><table class="mx"><tr><th>${esc(p1)} \\ ${esc(p2)}</th>${b.map(y => `<th>${esc(p2)} = ${y}</th>`).join("")}</tr>${a.map(x => `<tr><th>${esc(p1)} = ${x}</th>${b.map(y => cell(gs2, x, y)).join("")}</tr>`).join("")}</table></div></div>`; };
+    mx = `<div class="panel"><h3>Grid: validation progress rate by ${esc(p1)} and ${esc(p2)}${rest.length ? ", per " + esc(rest.join(", ")) : ""}</h3><p class="sub">Mean ± std over seeds; tint and signed number: difference from step-balanced (${base ? f1(base.a.m) : "–"}). Red is worse, blue better.</p><div class="grid">${panelsK.map(table).join("")}</div>
+    <p class="note">${v.every(x => !x.vc.m) ? `No run clears a validation stage at ${esc(when)}, so the stages-cleared criterion cannot separate the settings here; the progress rate decides. ` : `Validation stages cleared (mean over seeds): ${v.map(x => `${esc(x.g.short)} ${f1(x.vc.m)}`).join(", ")}. `}With ${VAL.length} validation levels and ${base ? base.a.n : 3} seeds, the seed std (${f0(Math.min(...v.filter(x => x.a.s != null).map(x => x.a.s)))} to ${f0(Math.max(...v.filter(x => x.a.s != null).map(x => x.a.s)))} points here) is the yardstick for every gap. Averaging over the last 3–5 evaluations (control above) reduces checkpoint-to-checkpoint noise; the tables in ml_summarize.py use the last evaluation only.</p></div>`;
+  }
+  return `<div class="kpis">${kp}</div><div class="grid">${strips}</div><div style="height:16px"></div>${mx}`;
+}
+function viewCurves() {
+  const gs = shown(), key = st.key, lab = { prog: "progress rate %", comp: "completion %", clr: "stages cleared" }[key];
+  const splits = [["Training levels", D.modes.split[0][1]], ["Validation levels", D.modes.split[1][1]], ["Test levels", D.modes.split[2][1]]];
+  const lvls = D.levels.filter(l => allowed(l.id));
+  let h = `<div class="ctrl" style="border:0;padding:0 0 12px;margin:0"><label for="ckey">Metric <select id="ckey"><option value="prog"${key === "prog" ? " selected" : ""}>Progress rate</option><option value="comp"${key === "comp" ? " selected" : ""}>Completion rate</option><option value="clr"${key === "clr" ? " selected" : ""}>Stages cleared (count)</option></select></label><label for="clvl">Single level <select id="clvl">${lvls.map(l => `<option value="${esc(l.id)}"${l.id === st.lvl ? " selected" : ""}>${esc(l.id)} (${esc(l.category)}, ${esc(l.type)})</option>`).join("")}</select></label></div>`;
+  h += `<div class="grid">` + splits.map(([n, lv], i) => i === 2 && !st.unlocked ? `<div class="panel"><h3>${n}</h3>${lockedNote("the test curves")}</div>` : `<div class="panel"><h3>${n}: ${lab}${key === "clr" ? ` (of ${lv.length})` : ""}</h3><p class="sub">${key === "clr" ? `Number of the ${lv.length} stages cleared, each played alone` : `Mean over ${lv.length} levels`}; group mean over seeds, evaluations every 50k steps.</p><div class="fig" data-c="${i}"></div></div>`).join("");
+  h += `<div class="panel"><h3>Level ${esc(st.lvl)}: ${lab}</h3><p class="sub">${esc(LV[st.lvl].split)} split, ${esc(LV[st.lvl].type)}, ${esc(LV[st.lvl].era)} era${LV[st.lvl].provisional ? "; provisional length (never completed by any run)" : ""}.</p><div class="fig" data-c="lvl"></div></div></div>${legend(gs)}`;
+  return [h, () => {
+    $("#ckey").onchange = e => { st.key = e.target.value; render(); };
+    $("#clvl").onchange = e => { st.lvl = e.target.value; render(); };
+    document.querySelectorAll("[data-c]").forEach(box => {
+      const lv = box.dataset.c === "lvl" ? [st.lvl] : splits[+box.dataset.c][1];
+      lineChart(box, groupSeries(gs, r => r.steps.map(s => [s, runAt(r, lv, s, key)])), { ymin: 0, ymax: key === "clr" ? lv.length : 100, yfmt: t => key === "clr" ? fN(t) : f0(t), mark: st.step, title: box.dataset.c === "lvl" ? st.lvl : splits[+box.dataset.c][0] });
+    });
+  }];
+}
+function viewBreakdown() {
+  const gs = shown(), sk = st.step, kk = st.k, mode = st.mode;
+  const testModes = ["category", "type", "era"];
+  let h = `<div class="ctrl" style="border:0;padding:0 0 12px;margin:0"><label for="bmode">Columns <select id="bmode">${["split", "category", "type", "era", "level"].map(m => `<option value="${m}"${m === mode ? " selected" : ""}>${m === "level" ? "by level: per stage and seed" : "by " + m}</option>`).join("")}</select></label><label for="bkey">Criterion <select id="bkey"><option value="prog"${st.bkey === "prog" ? " selected" : ""}>progress rate % (completion %)</option><option value="clr"${st.bkey === "clr" ? " selected" : ""}>stages cleared (count)</option></select></label><label class="inl"><input type="checkbox" id="bdelta"${st.delta ? " checked" : ""}> Show difference from step-balanced</label></div>`;
+  if (!st.unlocked && testModes.includes(mode)) return [h + lockedNote(`the ${mode} columns`), bindB];
+  let cols = D.modes[mode].filter(([, lv]) => lv === "__own_train__" || colOK(lv, gs[0] || D.groups[0]));
+  const when = sk == null ? "final checkpoint" : "step " + fmtStep(sk);
+  const base = BASE && !st.off.has(BASE.id) ? BASE : null;
+  const val = (g, lv) => agg(D, g, levelsOf(g, lv), sk, "prog", kk), comp = (g, lv) => agg(D, g, levelsOf(g, lv), sk, "comp", kk);
+  const clr = st.bkey === "clr", cnt = (g, lv) => agg(D, g, levelsOf(g, lv), sk, "clr", kk);
+  const cellTxt = (g, lv) => {
+    if (clr) {
+      const a = cnt(g, lv), N = levelsOf(g, lv).length; if (a.m == null) return { t: "–" };
+      if (st.delta && base && g !== base) { const b = cnt(base, lv); const d = b.m == null ? null : a.m - b.m; return { t: d == null ? "–" : sign(d), d: d == null ? null : d * 100 / N / 3 }; }
+      return { t: `${f1(a.m)}±${f1(a.s)}`, s: `/ ${N}`, m: 100 * a.m / N };
+    }
+    const a = val(g, lv), c = comp(g, lv); if (a.m == null) return { t: "–" };
+    if (st.delta && base && g !== base) { const b = val(base, lv); const d = b.m == null ? null : a.m - b.m; return { t: d == null ? "–" : sign(d), d }; }
+    return { t: `${f0(a.m)}±${f0(a.s)}`, s: `(${f0(c.m)})`, m: a.m };
+  };
+  const tint = x => x.d != null ? `background:color-mix(in oklab,var(${x.d >= 0 ? "--pos" : "--neg"}) ${Math.min(45, Math.abs(x.d) * 3).toFixed(0)}%,var(--panel))` : x.m != null ? `background:color-mix(in oklab,var(--seq) ${(x.m * .35).toFixed(0)}%,var(--panel))` : "";
+  const note = `<p class="note">Cells: ${clr ? "number of stages cleared (pass / not pass, each stage played alone), mean ± std over seeds, out of the column's stage count" : "progress rate % mean ± std over seeds (completion %)"}, ${esc(when)}${kk > 1 ? `, averaged over the last ${kk} evaluations` : ""}. ${mode === "type" ? "Type columns use held-out levels only (validation + test), as ml_summarize.py. " : ""}${mode === "era" ? "Era columns use ERA_MATRIX levels (unseen layouts for both era models); 5-3/5-4 are reported separately. " : ""}${mode === "category" ? "own_train uses each group's training levels from its config.yaml. " : ""}* provisional length (level never completed by any run).</p>`;
+  if (mode === "level") {
+    const lv = D.levels.filter(l => allowed(l.id));
+    h += stageMatrix(gs, lv.map(l => l.id), sk) + `<div style="height:16px"></div><h2 style="margin:0 0 10px">Per stage, mean over seeds</h2>`;
+    h += `<div class="panel scroll"><table><tr><th>Level</th><th>Split</th><th>Type</th>${gs.map(g => `<th><span class="sw" style="--c:${g.color}"></span>${esc(g.label)}</th>`).join("")}</tr>${lv.map(l => `<tr><td>${esc(l.id)}${l.provisional ? "*" : ""}</td><td>${esc(l.category)}</td><td>${esc(l.type)}</td>${gs.map(g => { const x = cellTxt(g, [l.id]); return `<td style="${tint(x)}">${esc(x.t)} <small>${esc(x.s || "")}</small></td>`; }).join("")}</tr>`).join("")}</table></div>`;
+  } else {
+    h += `<div class="panel scroll"><table><tr><th>Group</th><th>Seeds</th>${cols.map(([c]) => `<th>${esc(c)}</th>`).join("")}</tr>${gs.map(g => `<tr class="${g === BASE ? "base" : ""}"><td><span class="sw" style="--c:${g.color}"></span>${esc(g.label)}</td><td>${val(g, D.modes.split[0][1]).n}</td>${cols.map(([, lv]) => { const x = cellTxt(g, lv); return `<td style="${tint(x)}">${esc(x.t)} <small>${esc(x.s || "")}</small></td>`; }).join("")}</tr>`).join("")}</table></div>`;
+    if (!st.unlocked) h += `<div style="height:12px"></div>` + lockedNote("the test column and the category, type and era views");
+  }
+  return [h + note, bindB];
+}
+function stageMatrix(gs, lvls, sk) {
+  const cols = gs.flatMap(g => runsOf(g).map(r => [g, r]));
+  const splitsShown = ["train", "val", "test"].filter(sp => lvls.some(l => LV[l].split === sp));
+  const cell = (r, l) => { const p = runAt(r, [l], sk, "prog"), c = runAt(r, [l], sk, "comp"); if (p == null) return `<td>–</td>`;
+    return `<td style="background:${c ? "color-mix(in oklab,var(--pos) 34%,var(--panel))" : `color-mix(in oklab,var(--seq) ${(p * .3).toFixed(0)}%,var(--panel))`}" title="${esc(r.name)} · ${esc(l)}: ${c ? "cleared" : "not cleared"}, progress ${f1(p)}%">${c ? "<b>✓</b> " + f0(p) : Math.floor(p)}</td>`; };
+  const tot = (r, ls) => { const v = runAt(r, ls, sk, "clr"); return v == null ? "–" : String(v); };
+  return `<h2 style="margin:0 0 6px">Per stage and seed: pass / not pass</h2><p class="note">Each cell: progress rate % at ${sk == null ? "the final checkpoint" : "step " + fmtStep(sk)}; <b>✓</b> and a blue cell mark a cleared stage (flag or axe reached). Stages not cleared are rounded down, so 99 can mean a death a few pixels before the flag. Bottom rows count the stages cleared per seed. Uses the selected step only (no averaging).</p>
+  <div class="panel scroll"><table><tr><th rowspan="2">Level</th>${gs.map(g => `<th colspan="${g.runs.length}" style="text-align:center"><span class="sw" style="--c:${g.color}"></span>${esc(g.short)}</th>`).join("")}</tr>
+  <tr>${cols.map(([, r]) => `<th>s${r.seed}</th>`).join("")}</tr>
+  ${lvls.map(l => `<tr><td>${esc(l)}${LV[l].provisional ? "*" : ""} <small>${esc(LV[l].split)}</small></td>${cols.map(([, r]) => cell(r, l)).join("")}</tr>`).join("")}
+  ${splitsShown.map(sp => { const ls = lvls.filter(l => LV[l].split === sp); return `<tr class="base"><td>Cleared, ${sp} (of ${ls.length})</td>${cols.map(([, r]) => `<td>${tot(r, ls)}</td>`).join("")}</tr>`; }).join("")}
+  <tr class="base"><td>Cleared, all shown (of ${lvls.length})</td>${cols.map(([, r]) => `<td>${tot(r, lvls)}</td>`).join("")}</tr></table></div>`;
+}
+function bindB() { $("#bkey").onchange = e => { st.bkey = e.target.value; render(); }; $("#bmode").onchange = e => { st.mode = e.target.value; render(); }; $("#bdelta").onchange = e => { st.delta = e.target.checked; render(); }; }
+
+function perLevel(r, file, col, share) {   // -> {steps, levels, rows: [step][level]}
+  const lg = r.logs[file]; if (!lg || !lg.cols[col]) return null;
+  let rows = lg.cols[col];
+  if (share) rows = rows.map(a => { const s = a.reduce((x, y) => x + (y || 0), 0); return a.map(v => v == null ? null : s > 0 ? 100 * v / s : null); });
+  return { steps: lg.steps, levels: lg.levels, rows };
+}
+function meanGrid(grids) {
+  const g0 = grids[0];
+  return { steps: g0.steps, levels: g0.levels, rows: g0.rows.map((row, i) => row.map((_, j) => { const v = grids.map(g => g.rows[i] && g.rows[i][j]).filter(v => v != null); return v.length ? mean(v) : null; })) };
+}
+function viewSampling() {
+  const gs = shown(), plr = gs.filter(g => hasLog(g, "plr_levels.csv")), sk = st.step;
+  const CONC = { neff: ["Effective number of levels in P_replay", "exp(entropy) of the replay distribution; 15 = uniform over all training levels, 1 = one level only"], pmax: ["Largest P_replay", "probability of the single most likely level at the next replay draw"], dmax: ["Largest share of replay draws", "share of the draws since the previous evaluation that went to the single most-sampled level (samples_window)"] };
+  const concFn = r => { const lg = r.logs["plr_levels.csv"]; if (!lg) return [];
+    return lg.steps.map((s, i) => { const p = lg.cols.p_replay[i].filter(v => v != null && v > 0), sp = p.reduce((a, b) => a + b, 0), w = (lg.cols.samples_window || [])[i] || [], sw = w.reduce((a, b) => a + (b || 0), 0);
+      if (st.conc === "dmax") return [s, sw > 0 ? 100 * Math.max(...w.map(v => v || 0)) / sw : null];
+      if (!sp) return [s, null];
+      return [s, st.conc === "neff" ? Math.exp(-p.reduce((h, x) => h + (x / sp) * Math.log(x / sp), 0)) : 100 * Math.max(...p) / sp]; }); };
+  // curriculum: share of training steps per level (level_stats), all groups
+  const lsGroups = gs.filter(g => hasLog(g, "level_stats.csv"));
+  const trainLv = D.levels.filter(l => l.split === "train").map(l => l.id);
+  const shareAt = (g, col) => { const v = {}; for (const lv of trainLv) v[lv] = [];
+    for (const r of runsOf(g)) { const grid = perLevel(r, "level_stats.csv", col, true); if (!grid) continue; let i = sk == null ? grid.steps.length - 1 : grid.steps.indexOf(sk); if (i < 0) continue; if (col === "steps" && i === 0) i = 1; grid.levels.forEach((lv, j) => { if (v[lv] && grid.rows[i][j] != null) v[lv].push(grid.rows[i][j]); }); }
+    return Object.fromEntries(trainLv.map(lv => [lv, mean(v[lv])])); };
+  const shares = lsGroups.map(g => [g, shareAt(g, st.share)]);
+  const smax = Math.max(100 / trainLv.length * 2, ...shares.flatMap(([, s]) => Object.values(s).filter(v => v != null))) * 1.05;
+  const uni = 100 / trainLv.length;
+  const bars = `<div class="bars">${trainLv.map(lv => `<div class="row"><span>${esc(lv)} <small style="color:var(--ink2)">${esc(LV[lv].type.slice(0, 4))}</small></span><div class="lane"><span class="u" style="left:${uni / smax * 100}%"></span>${shares.map(([g, s]) => s[lv] == null ? "" : `<b tabindex="0" style="--c:${g.color};left:${s[lv] / smax * 100}%" data-tt="${esc(g.label)} · ${esc(lv)}" data-v="${s[lv].toFixed(1)}%"></b>`).join("")}</div></div>`).join("")}<div class="row"><span></span><div class="axisrow">${nice(0, smax, 4).t.filter(t => t <= smax).map(t => `<span style="left:${t / smax * 100}%">${t}%</span>`).join("")}</div></div></div>`;
+  // heatmap explorer: any per-level log, any column
+  const hg = D.groups.find(g => g.id === st.heat.g) || D.groups[0];
+  const logs = D.logs.filter(l => l.kind === "per_level" && hasLog(hg, l.file));
+  if (!logs.some(l => l.file === st.heat.log)) st.heat.log = logs.length ? logs[0].file : null;
+  const r0 = runsOf(hg).find(r => r.logs[st.heat.log]);
+  const cols = r0 ? Object.keys(r0.logs[st.heat.log].cols) : [];
+  if (!cols.includes(st.heat.col)) st.heat.col = cols[0];
+  const opts = (arr, cur) => arr.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(t)}</option>`).join("");
+  let h = `<div class="g2"><div class="panel">`;
+  if (plr.length) h += `<h3>${esc(CONC[st.conc][0])}</h3><p class="sub">${esc(CONC[st.conc][1])}. One line per PLR grid point (mean over seeds), seeds faint.</p><label class="inl" for="conc">Measure <select id="conc">${opts(Object.entries(CONC).map(([k2, v]) => [k2, v[0]]), st.conc)}</select></label><div class="fig" id="concfig" style="min-height:440px"></div>${legend(plr)}`;
+  else h += `<h3>PLR concentration</h3><p class="sub">No group with plr_levels.csv is shown.</p>`;
+  h += `</div><div class="panel"><h3>Curriculum: share of training per level</h3><p class="sub">${st.share === "steps_total" ? "Cumulative environment steps" : st.share === "steps" ? "Environment steps since the previous evaluation" : "Episodes since the previous evaluation"} per training level at ${sk == null ? "the final checkpoint" : "step " + fmtStep(sk)}, mean over seeds (level_stats.csv). Vertical rule: uniform ${uni.toFixed(1)}%.</p><label class="inl" for="share">Count <select id="share">${opts([["steps_total", "cumulative steps"], ["steps", "steps in window"], ["episodes", "episodes in window"]], st.share)}</select></label><div style="height:8px"></div>${bars}${legend(lsGroups).replace("thin lines: individual seeds", "")}</div></div><div style="height:16px"></div>`;
+  h += `<div class="panel"><h3>Per-level log over training</h3><p class="sub">Rows: training levels; columns: evaluation snapshots. Darker = larger. "Share" divides each snapshot by its sum over levels.</p><div class="ctrl" style="border:0;padding:0 0 10px;margin:0"><label for="hg">Group <select id="hg">${opts(D.groups.map(g => [g.id, g.label]), hg.id)}</select></label><label for="hs">Seed <select id="hs">${opts([["mean", "mean of seeds"], ...runsOf(hg).map(r => [r.seed, "seed " + r.seed])], st.heat.seed)}</select></label><label for="hl">Log <select id="hl">${opts(logs.map(l => [l.file, l.label]), st.heat.log)}</select></label><label for="hc">Column <select id="hc">${opts(cols.map(c => [c, c]), st.heat.col)}</select></label><label class="inl"><input type="checkbox" id="hsh"${st.heat.share ? " checked" : ""}> Share of snapshot</label></div><div class="fig tall" id="heat" style="min-height:380px"></div><div class="legend" id="heatleg"></div></div>`;
+  return [h, () => {
+    const on = (id, f) => { const e = $(id); if (e) e.onchange = ev => { f(ev.target); render(); }; };
+    on("#conc", t => st.conc = t.value); on("#share", t => st.share = t.value);
+    on("#hg", t => { st.heat.g = t.value; st.heat.seed = "mean"; }); on("#hs", t => st.heat.seed = t.value); on("#hl", t => st.heat.log = t.value); on("#hc", t => st.heat.col = t.value); on("#hsh", t => st.heat.share = t.checked);
+    if (plr.length) lineChart($("#concfig"), groupSeries(plr, concFn), st.conc === "neff" ? { ymin: 1, ymax: trainLv.length, ref: trainLv.length, refLabel: "uniform", mark: sk, title: "Effective levels" } : { ymin: 0, ymax: 100, yfmt: t => f0(t) + "%", unit: "%", mark: sk, title: CONC[st.conc][0], ref: uni, refLabel: "uniform" });
+    const runs = runsOf(hg).filter(r => st.heat.seed === "mean" || String(r.seed) === String(st.heat.seed));
+    const grids = runs.map(r => perLevel(r, st.heat.log, st.heat.col, st.heat.share)).filter(Boolean);
+    if (!grids.length) { $("#heat").textContent = "No data for this selection."; return; }
+    const G = meanGrid(grids), T = G.levels.map((_, j) => G.rows.map(row => row[j]));
+    const fmt = v => v == null ? "–" : st.heat.share ? v.toFixed(1) + "%" : fN(v);
+    const { vmin, vmax } = heatmap($("#heat"), G.levels, G.steps, T, fmt, `${hg.label} ${st.heat.col}`);
+    $("#heatleg").innerHTML = `<span>${esc(fmt(vmin))}</span><span class="ramp"></span><span>${esc(fmt(vmax))}</span><span>· hover a cell for its value</span>`;
+  }];
+}
+function viewHealth() {
+  const gs = shown(), out = [];
+  for (const lg of D.logs.filter(l => l.kind === "per_step")) {
+    const cols = [...new Set(D.runs.flatMap(r => r.logs[lg.file] ? Object.keys(r.logs[lg.file].cols) : []))].filter(c => st.unlocked || !/^test_/.test(c));
+    if (cols.length) out.push([lg, cols]);
+  }
+  const first = ["loss", "q_mean", "target_mean", "clip_low_frac", "clip_high_frac", "epsilon", "steps_per_sec", "train_return_mean", "train_clears", "episodes"];
+  let h = "", n = 0;
+  for (const [lg, cols] of out) {
+    cols.sort((a, b) => (first.indexOf(a) + 1 || 99) - (first.indexOf(b) + 1 || 99));
+    h += `<h2 style="margin:4px 0 10px">${esc(lg.label)}</h2><div class="grid">${cols.map(c => `<div class="panel"><h3>${esc(c)}</h3><div class="fig" data-h="${n++}" data-f="${esc(lg.file)}" data-col="${esc(c)}"></div></div>`).join("")}</div><div style="height:12px"></div>`;
+  }
+  if (!st.unlocked) h += lockedNote("the test_completion and test_max_x charts");
+  return [h + legend(gs), () => document.querySelectorAll("[data-h]").forEach(box => {
+    const f = box.dataset.f, c = box.dataset.col;
+    lineChart(box, groupSeries(gs, r => { const lg = r.logs[f]; return lg && lg.cols[c] ? lg.steps.map((s, i) => [s, lg.cols[c][i]]) : []; }), { mark: st.step, title: c });
+  })];
+}
+function viewRuns() {
+  const flat = (o, p = "", out = {}) => { for (const [k2, v] of Object.entries(o || {})) { if (v && typeof v === "object" && !Array.isArray(v)) flat(v, p + k2 + ".", out); else out[p + k2] = Array.isArray(v) ? v.join(" ") : v; } return out; };
+  const expected = /(^|\.)(run_name|output_dir|seed|note|experiment|tag|hparams_file)$/;
+  const F = D.runs.map(r => flat(r.config));
+  const keys = [...new Set(F.flatMap(Object.keys))].sort();
+  const diff = keys.filter(k2 => !expected.test(k2) && new Set(F.map(f => JSON.stringify(f[k2] ?? null))).size > 1);
+  const ps = [...new Set(D.groups.flatMap(g => Object.keys(g.params)))];
+  let h = `<div class="panel"><h3>Configuration keys that differ between runs</h3><p class="sub">From each run's resolved config.yaml, ignoring names, paths and seeds. Everything not listed is identical across all ${D.runs.length} runs, so the comparison is controlled on those keys.</p>`;
+  h += diff.length ? `<div class="scroll"><table><tr><th>Key</th>${D.groups.map(g => `<th><span class="sw" style="--c:${g.color}"></span>${esc(g.label)}</th>`).join("")}</tr>${diff.map(k2 => `<tr><td>${esc(k2)}</td>${D.groups.map(g => { const vs = [...new Set(g.runs.map(i => JSON.stringify(F[i][k2] ?? null)))]; return `<td>${esc(vs.map(v => JSON.parse(v) ?? "–").join(" / "))}</td>`; }).join("")}</tr>`).join("")}</table></div>` : `<p>None.</p>`;
+  h += `</div><div style="height:16px"></div><div class="panel scroll"><h3>Runs</h3><table><tr><th>Run</th><th>Folder</th><th>Seed</th>${ps.map(p => `<th>${esc(p)}</th>`).join("")}<th>Last step</th><th>Evaluations</th><th>DONE</th><th>Logs</th></tr>${D.groups.flatMap(g => runsOf(g).map(r => `<tr><td><span class="sw" style="--c:${g.color}"></span>${esc(r.name)}</td><td>${esc(r.root)}</td><td>${r.seed}</td>${ps.map(p => `<td>${esc(g.params[p] ?? "–")}</td>`).join("")}<td>${fmtStep(lastStep(r))}</td><td>${r.steps.length}</td><td>${r.done ? "yes" : "<b>running</b>"}</td><td style="text-align:left">${esc(Object.keys(r.logs).join(", "))}</td></tr>`)).join("")}</table></div>`;
+  h += `<p class="note">Level lengths (pinned, ml_level_lengths.json): ${D.levels.map(l => `${esc(l.id)}=${l.length}${l.provisional ? "*" : ""}`).join(" · ")}.</p>`;
+  return h;
+}
+
+// ---------- render ----------
+function render() {
+  observers.forEach(o => o.disconnect()); observers = []; hideTip();
+  const v = view();
+  document.querySelectorAll("#tabs a").forEach(a => { if (a.getAttribute("href") === "#" + v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  $("#stepv").textContent = st.step == null ? "final (" + fmtStep(ALL_STEPS[ALL_STEPS.length - 1]) + ")" : fmtStep(st.step);
+  if (v !== "selection") $("#title").textContent = { curves: "Learning curves", breakdown: "Progress rate and stages cleared", sampling: "Level sampling and PLR state", health: "Training health", runs: "Runs and configurations" }[v];
+  const res = { selection: viewSelection, curves: viewCurves, breakdown: viewBreakdown, sampling: viewSampling, health: viewHealth, runs: viewRuns }[v]();
+  const [html, after] = Array.isArray(res) ? res : [res, null];
+  $("#view").innerHTML = html;
+  if (after) after();
+}
+document.addEventListener("pointerover", e => { const t = e.target.closest("[data-tt]"); if (t) showTip(e, t.dataset.tt, [["var(--ink)", t.dataset.v, ""]]); });
+document.addEventListener("pointerout", e => { if (e.target.closest("[data-tt]")) hideTip(); });
+document.addEventListener("focusin", e => { const t = e.target.closest("[data-tt]"); if (t) { const r = t.getBoundingClientRect(); showTip({ clientX: r.right, clientY: r.bottom }, t.dataset.tt, [["var(--ink)", t.dataset.v, ""]]); } });
+addEventListener("hashchange", render);
+lockbox(); render();
+}
+}
+</script>
+</body>
+</html>

@@ -9,15 +9,18 @@ train.py. What is new:
   * evaluation on every level separately (ml_eval.LevelEvaluator) instead of a single game from 1-1
   * per-level training statistics
   * PLRLevelSampler (--sampling plr): Prioritized Level Replay (plr.py) on top of LevelSampler, which is unchanged
+  * PERAgent (--replay per): prioritized experience replay (per.py) on top of DDQNAgent, which is unchanged.
+    PLR and PER are independent switches: any of the 4 combinations runs with the same command
 
 Usage:
     python ml_train.py --experiment s_run --seed 1                 # needs status: final in the hparams file
     python ml_train.py --experiment smoke --seed 1 --smoke         # tiny run to test the pipeline
     python ml_train.py --list                                      # experiments and their levels
     python ml_train.py --experiment gen_hl_plr --seed 1 --tag b0.1_r0.1   # PLR run -> results_multilevel_plr/
+    python ml_train.py --experiment gen_hl_per --seed 1                   # PER run -> results_multilevel_per/
 
-Outputs in <out-root>/<experiment>_seed<seed>/ (with --tag: <experiment>_<tag>_seed<seed>/; PLR sampling adds _plr
-to the experiment name if it does not end in _plr):
+Outputs in <out-root>/<experiment>_seed<seed>/ (with --tag: <experiment>_<tag>_seed<seed>/). PLR and PER runs always
+carry the name tokens _plr and _per, in that order, added if the experiment's name lacks them:
     config.yaml       the resolved config actually used (hyperparameters + levels); load_config() reads it
     progress.csv      one row per eval: aggregate per-split eval metrics + learning diagnostics
     eval_levels.csv   one row per (eval step, level, game): completed, max_x, steps   -> ml_summarize.py
@@ -27,6 +30,8 @@ to the experiment name if it does not end in _plr):
                       samples and score). Large (~5 MB per 1M steps), so not tracked in git
     plr_levels.csv    PLR runs only: one row per (eval step, training level), at the steps of level_stats.csv:
                       score, mean score in the window, P_replay, staleness, episodes sampled (total, window)
+    per_stats.csv     PER runs only: one row per eval step: beta, priorities (running max, min, quantiles, max),
+                      effective sample size / N, IS weights in the window (mean, min)
 """
 import argparse
 import csv
@@ -246,12 +251,25 @@ def build_config(args) -> tuple[dict, Path]:
         if "plr" not in raw:
             sys.exit(f"level_sampling is 'plr' but {args.hparams} has no 'plr' section")
         plr_cfg = validate_plr_config({k: _number(v) for k, v in raw["plr"].items()})
+    replay = args.replay or exp.get("replay") or ml.get("replay", "uniform")
+    per_cfg = None
+    if replay == "per":
+        from per import validate_per_config
+        if "per" not in raw:
+            sys.exit(f"replay is 'per' but {args.hparams} has no 'per' section")
+        per_cfg = validate_per_config({k: _number(v) for k, v in raw["per"].items()})
     out_root = args.out_root or ("results_multilevel_smoke" if args.smoke else
+                                 "results_multilevel_per" if replay == "per" else
                                  "results_multilevel_plr" if sampling == "plr" else "results_multilevel")
-    if args.experiment.endswith("_plr") and sampling != "plr":
+    tokens = args.experiment.split("_")
+    if "plr" in tokens and sampling != "plr":
         sys.exit(f"{args.experiment} is a PLR experiment; it cannot run with level_sampling {sampling!r}")
-    # A PLR run always has _plr in its name, so ml_summarize.py never groups it with a non-PLR experiment
-    name = args.experiment + ("_plr" if sampling == "plr" and not args.experiment.endswith("_plr") else "")
+    if "per" in tokens and replay != "per":
+        sys.exit(f"{args.experiment} is a PER experiment; it cannot run with replay {replay!r}")
+    # PLR and PER runs always carry the tokens plr and per (in that order), so ml_summarize.py never groups them
+    # with another configuration
+    name = "_".join([tok for tok in tokens if tok not in ("plr", "per")]
+                     + (["plr"] if sampling == "plr" else []) + (["per"] if replay == "per" else []))
     run_name = f"{name}_{args.tag}_seed{args.seed}" if args.tag else f"{name}_seed{args.seed}"
     out_dir = Path(out_root) / run_name
     config = {
@@ -273,6 +291,9 @@ def build_config(args) -> tuple[dict, Path]:
     }
     if plr_cfg is not None:
         config["multilevel"]["plr"] = plr_cfg
+    if per_cfg is not None:
+        config["multilevel"]["replay"] = replay
+        config["multilevel"]["per"] = per_cfg
     if args.tag:
         config["multilevel"]["tag"] = args.tag
     if float(agent.get("eps_start", 0)) != 1.0 and not args.force:
@@ -325,7 +346,12 @@ def train(cfg, ml: dict, out_dir: Path):
 
     t = cfg.training
     run_name, actions = ml["run_name"], ACTIONS
-    agent = DDQNAgent((4, 64, 84), len(actions), cfg.agent, hl_config=cfg.hl_gauss)   # from scratch
+    if ml.get("replay", "uniform") == "per":
+        from per import PERAgent
+        agent = PERAgent((4, 64, 84), len(actions), cfg.agent, hl_config=cfg.hl_gauss, per_cfg=ml["per"],
+                         total_steps=int(t["total_steps"]), eval_every=int(t["eval_every"]), out_dir=out_dir)
+    else:
+        agent = DDQNAgent((4, 64, 84), len(actions), cfg.agent, hl_config=cfg.hl_gauss)   # from scratch
     if ml["level_sampling"] == "plr":
         env = PLRLevelSampler(ml["train_levels"], actions, agent, ml["plr"], out_dir,
                               int(t["eval_every"]), int(t["total_steps"]))
@@ -441,8 +467,10 @@ def main():
     parser.add_argument("--hparams", type=Path, default=DEFAULT_HPARAMS)
     parser.add_argument("--out-root", default=None,
                         help="default: results_multilevel (results_multilevel_smoke with --smoke, "
-                             "results_multilevel_plr with PLR sampling)")
+                             "results_multilevel_per with PER, results_multilevel_plr with PLR only)")
     parser.add_argument("--sampling", choices=["step_balanced", "uniform", "plr"], help="override level_sampling")
+    parser.add_argument("--replay", choices=["uniform", "per"],
+                        help="override replay (per = prioritized experience replay)")
     parser.add_argument("--tag", help="added to the run name: <experiment>_<tag>_seed<N> (letters, digits, '.', '_')")
     parser.add_argument("--overwrite", action="store_true", help="allow restarting a finished run (DONE marker)")
     parser.add_argument("--steps", type=int, help="override total_steps (e.g. for a quick timing test)")

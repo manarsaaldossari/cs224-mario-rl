@@ -29,6 +29,8 @@ training:
 multilevel:
   level_sampling: step_balanced   # step_balanced (next episode = level with fewest steps so far) | uniform
                                   # | plr (Prioritized Level Replay, settings in the plr section below)
+  replay: uniform                 # uniform (Member 1's replay buffer) | per (prioritized experience replay,
+                                  # settings in the per section below). Independent of level_sampling
   eval_sets: "all"                # levels evaluated during training (ml_eval.py --levels syntax); all = 29 levels
   eval_epsilon_games: 0           # extra epsilon-greedy games per level per eval (0 = greedy only, deterministic)
   eval_epsilon: 0.02
@@ -40,6 +42,12 @@ plr:                              # used only when level_sampling is plr (plr.py
   gae_lambda: 0.95                # used only by score: gae (paper's value)
   temperature: 0.1                # beta of rank prioritization; PLACEHOLDER (paper's Procgen default) until the sweep
   staleness: 0.1                  # rho, weight of staleness sampling; PLACEHOLDER (paper's Procgen default)
+
+per:                              # used only when replay is per (per.py: PERAgent, PrioritizedReplayBuffer)
+  alpha: 0.6                      # priority exponent, P(i) = p_i^alpha / sum p^alpha (paper, Table 3, proportional)
+  beta0: 0.4                      # importance-sampling exponent at step 0, annealed linearly ... (paper, Table 3)
+  beta_end: 1.0                   # ... to this value at the last training step
+  epsilon: 1.0e-6                 # p = |delta| + epsilon (the paper gives no value)
 
 agent:
   gamma: 0.9
