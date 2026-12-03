@@ -1,0 +1,55 @@
+# Resolved by ml_train.py for smoke_plr_seed1 (Smoke test only)
+training:
+  total_steps: 3000
+  eval_every: 1500
+  snapshot_every: 1500
+  seed: 1
+  init_checkpoint: null
+  output_dir: results_multilevel_smoke/smoke_plr_seed1
+  start_stage: 1-1
+  one_stage: true
+agent:
+  gamma: 0.9
+  lr: 0.0001
+  batch_size: 32
+  buffer_capacity: 30000
+  min_buffer_size: 500
+  learn_every: 1
+  sync_every: 2000
+  eps_start: 1.0
+  eps_end: 0.05
+  eps_decay: 0.99999
+  grad_clip: 10.0
+hl_gauss:
+  num_bins: 51
+  min_value: -70.0
+  max_value: 620.0
+  sigma_ratio: 1.5
+  use_cdf: true
+  enabled: true
+multilevel:
+  experiment: smoke
+  run_name: smoke_plr_seed1
+  method: hlgauss
+  note: Smoke test only
+  train_levels:
+  - 1-1
+  - 1-3
+  - 2-4
+  eval_levels:
+  - 1-1
+  - 3-1
+  - 3-4
+  level_sampling: plr
+  eval_epsilon_games: 0
+  eval_epsilon: 0.02
+  eval_max_steps: 500
+  fullgame_eval: false
+  hparams_file: /ibex/user/shatjj0a/cs224-mario-rl/config/multilevel/hparams.yaml
+  hparams_status: pending
+  smoke: true
+  plr:
+    score: td1
+    gae_lambda: 0.95
+    temperature: 0.1
+    staleness: 0.1
