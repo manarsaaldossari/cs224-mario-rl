@@ -28,6 +28,40 @@
 - [README_HLGAUSS.md](README_HLGAUSS.md): Member 1's HL-Gauss implementation
 - [README_course.md](README_course.md): the course setup
 
+## Pretrained models (skip training)
+
+The trained HL-Gauss generalist (`gen_hl`, the best model on the test levels) is available for download, so you can
+run it without training anything:
+
+**[gen_hl_models.zip on Google Drive](https://drive.google.com/file/d/1YA2ZkpG8ilxlFp8szVgKzED7aqJY8aLv/view?usp=share_link)**
+(about 380 MB): all 3 training seeds, each with `final.pt` (the model after 1M steps, used for every reported result),
+snapshots every 50k steps (`step_XXXXXXX.pt`), and its training logs.
+
+1. Set up the environment as in [README_course.md](README_course.md) and check out this branch (`multilevel-generalization`).
+2. Download the zip and unzip it in the repo root, so the models are at `gen_hl_models/gen_hl_seed{1,2,3}/final.pt`.
+3. Run a model. For a single model, use `gen_hl_seed3`: it has the best validation score.
+
+```bash
+# play levels, print progress / distance / cleared, and save a GIF of each game
+python ml_play.py gen_hl_models/gen_hl_seed3/final.pt --levels 1-1,4-2 --gif play.gif
+python ml_play.py gen_hl_models/gen_hl_seed3/final.pt --levels test       # the 12 test levels
+
+# full evaluation in the format used for the results tables
+python ml_eval.py gen_hl_models/gen_hl_seed3/final.pt --levels all --out my_eval.csv
+python ml_summarize.py my_eval.csv --by split
+
+# one continuous game from 1-1 with 3 lives (course check)
+python verify.py gen_hl_models/gen_hl_seed3/final.pt
+```
+
+In Python: `from agent import load_policy; policy = load_policy("gen_hl_models/gen_hl_seed3/final.pt")`, then
+`policy.act(obs)` gives the action for a stacked observation. The checkpoints hold the network and its settings, not
+the replay buffer or optimizer, so training cannot be resumed exactly from them.
+
+The scores in the zip's own `README.md` were computed before the flagpole-based metric fix and are too high; the
+current numbers are in [RESULTS_MULTILEVEL.md](RESULTS_MULTILEVEL.md) (for example 24% ± 4 on the test levels,
+mean of the 3 seeds).
+
 ## Results
 
 **Numbers:** use [`RESULTS_MULTILEVEL.md`](RESULTS_MULTILEVEL.md). The visual report below was made before progress was
@@ -146,6 +180,7 @@ behind the `use_cdf` flag. The new files are:
 | [`ml_eval.py`](ml_eval.py) | Per-level evaluation of any checkpoint (ours or Member 1's) and of reference policies (random, scripted run-and-jump) |
 | [`ml_summarize.py`](ml_summarize.py) | Result tables from the evaluations stored during training: by test category, type-transfer matrix, era matrix, per level; `--metric progress` (default) or `distance` |
 | [`ml_eval_course.py`](ml_eval_course.py) | Evaluates our checkpoints and the reference policies with the group's shared script ([`Evaluate_Mario_IMPALA_checkpoints.py`](Evaluate_Mario_IMPALA_checkpoints.py), unchanged) on all 32 stages: distance, progress and clears per stage and per group. Results in [`results_multilevel_eval/course_metric/`](results_multilevel_eval/course_metric/) |
+| [`ml_play.py`](ml_play.py) | Plays a checkpoint on chosen levels, prints progress, distance and clears, and optionally saves a GIF. For trying the [pretrained models](#pretrained-models-skip-training) |
 | [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml) | Hyperparameters for all multi-level runs (`use_cdf: true`, sigma_ratio 1.0; status final) |
 | [`config/member1_repro/`](config/member1_repro/) | Member 1's configs for the reproduction. `m1_hl` now uses `hlgauss_cdf_exp2.yaml` (= their `exp2_cdf`); `hlgauss_exp2.yaml` is the PDF original |
 | [`reports/multilevel_report.html`](reports/multilevel_report.html) | Visual report of the results (CDF version, with the PDF comparison). **Its % figures predate the flagpole-based metric and are too high; use `RESULTS_MULTILEVEL.md`** |

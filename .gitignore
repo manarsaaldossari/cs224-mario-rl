@@ -42,3 +42,6 @@ results_multilevel/**/*.pt
 results_multilevel_smoke/**/*.pt
 results_multilevel_eval/**/*.pt
 results_multilevel_pdf/**/*.pt
+
+# Downloaded pretrained models (see README: Pretrained models)
+gen_hl_models/
