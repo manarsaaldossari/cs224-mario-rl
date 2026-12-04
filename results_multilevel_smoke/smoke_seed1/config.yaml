@@ -24,7 +24,7 @@ hl_gauss:
   num_bins: 51
   min_value: -70.0
   max_value: 620.0
-  sigma_ratio: 1.5
+  sigma_ratio: 1.0
   use_cdf: true
   enabled: true
 multilevel:
@@ -46,5 +46,5 @@ multilevel:
   eval_max_steps: 500
   fullgame_eval: false
   hparams_file: /ibex/user/shatjj0a/cs224-mario-rl/config/multilevel/hparams.yaml
-  hparams_status: pending
+  hparams_status: final
   smoke: true

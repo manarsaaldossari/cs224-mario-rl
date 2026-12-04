@@ -1,0 +1,7 @@
+checkpoint,kind,n,q50,q90,q99,q99.9,q100,ess_frac,max_over_median,top0.1%,top1%,top10%
+gen_hl_plr_b0.5_r0.3_seed1/final.pt,all,30000,1.172,7.527,45.237,132.044,453.272,,,,,
+gen_hl_plr_b0.5_r0.3_seed1/final.pt,stage_clear,18,77.846,402.641,447.075,452.653,453.272,,,,,
+gen_hl_plr_b0.5_r0.3_seed1/final.pt,terminal,241,21.542,113.806,125.117,131.907,132.04,,,,,
+gen_hl_plr_b0.5_r0.3_seed1/final.pt,other,29741,1.157,7.135,36.561,112.381,319.349,,,,,
+gen_hl_plr_b0.5_r0.3_seed1/final.pt,proportional_a0.6,30000,,,,,,0.4136,35.7,0.0156,0.0864,0.3673
+gen_hl_plr_b0.5_r0.3_seed1/final.pt,rank_a0.7,30000,,,,,,0.0543,838.1,0.0922,0.2219,0.4816

@@ -1,0 +1,4 @@
+step,beta,running_max_priority,priority_min,priority_q50,priority_q90,priority_q99,priority_max,ess_frac,is_weight_mean,is_weight_min
+0,0.4,1,nan,nan,nan,nan,nan,nan,nan,nan
+1500,0.7,289.547,9.25527e-05,1.81008,6.2838,118.642,289.547,0.31684,0.384294,0.0101869
+3000,1,289.547,9.25527e-05,1.55628,5.88895,57.5299,289.547,0.363442,0.275084,0.0015856

@@ -2,9 +2,9 @@ run,step,level,split,category,type,era,game,completed,max_x,steps,timeout
 smoke_seed1,0,1-1,train,train,run,early,greedy,0,314,30,0
 smoke_seed1,0,3-1,val,val,run,early,greedy,0,498,500,1
 smoke_seed1,0,3-4,test,unseen,castle,early,greedy,0,275,27,0
-smoke_seed1,1500,1-1,train,train,run,early,greedy,0,315,27,0
-smoke_seed1,1500,3-1,val,val,run,early,greedy,0,39,500,1
-smoke_seed1,1500,3-4,test,unseen,castle,early,greedy,0,40,500,1
-smoke_seed1,3000,1-1,train,train,run,early,greedy,0,315,27,0
-smoke_seed1,3000,3-1,val,val,run,early,greedy,0,499,500,1
-smoke_seed1,3000,3-4,test,unseen,castle,early,greedy,0,356,45,0
+smoke_seed1,1500,1-1,train,train,run,early,greedy,0,40,500,1
+smoke_seed1,1500,3-1,val,val,run,early,greedy,0,207,500,1
+smoke_seed1,1500,3-4,test,unseen,castle,early,greedy,0,274,36,0
+smoke_seed1,3000,1-1,train,train,run,early,greedy,0,309,28,0
+smoke_seed1,3000,3-1,val,val,run,early,greedy,0,498,500,1
+smoke_seed1,3000,3-4,test,unseen,castle,early,greedy,0,274,24,0

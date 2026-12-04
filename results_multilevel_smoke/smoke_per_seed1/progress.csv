@@ -1,0 +1,4 @@
+step,elapsed_min,eval_min,train_completion,train_max_x,val_completion,val_max_x,test_completion,test_max_x,fullgame_stages,fullgame_max_x,loss,q_mean,target_mean,clip_low_frac,clip_high_frac,target_min,target_max,epsilon,episodes,train_return_mean,train_clears,steps_per_sec
+0,0.0,0.05,0.0,314.0,0.0,498.0,0.0,275.0,nan,nan,nan,nan,nan,nan,nan,nan,nan,1.0,0,nan,0,0.0
+1500,0.3,0.04,0.0,40.0,0.0,388.0,0.0,277.0,nan,nan,0.6547198690823861,232.0713898680665,219.74472701370894,0.0,0.0,-15.0,259.9268798828125,0.9851118657192447,24,289.4782608695652,0,132.3
+3000,0.6,0.04,0.0,282.0,0.0,344.0,0.0,159.0,nan,nan,0.4176252856552601,222.24320483398438,214.66527431233723,0.0,0.0,-16.0,259.9483642578125,0.9704453879808511,44,301.05,0,108.7

@@ -1,0 +1,10 @@
+run,step,level,split,category,type,era,game,completed,max_x,steps,timeout
+smoke_per_seed1,0,1-1,train,train,run,early,greedy,0,314,30,0
+smoke_per_seed1,0,3-1,val,val,run,early,greedy,0,498,500,1
+smoke_per_seed1,0,3-4,test,unseen,castle,early,greedy,0,275,27,0
+smoke_per_seed1,1500,1-1,train,train,run,early,greedy,0,40,500,1
+smoke_per_seed1,1500,3-1,val,val,run,early,greedy,0,388,56,0
+smoke_per_seed1,1500,3-4,test,unseen,castle,early,greedy,0,277,65,0
+smoke_per_seed1,3000,1-1,train,train,run,early,greedy,0,282,45,0
+smoke_per_seed1,3000,3-1,val,val,run,early,greedy,0,344,47,0
+smoke_per_seed1,3000,3-4,test,unseen,castle,early,greedy,0,159,500,1

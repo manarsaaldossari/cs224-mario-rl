@@ -45,11 +45,11 @@ multilevel:
   eval_epsilon: 0.02
   eval_max_steps: 500
   fullgame_eval: false
-  hparams_file: configs_generated/plr_sweep/b0.1_r0.1_gae.yaml
+  hparams_file: /ibex/user/shatjj0a/cs224-mario-rl/config/multilevel/hparams.yaml
   hparams_status: final
   smoke: true
   plr:
-    score: gae
+    score: td1
     gae_lambda: 0.95
     temperature: 0.1
     staleness: 0.1
