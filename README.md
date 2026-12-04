@@ -22,15 +22,19 @@
 
 **More detail:**
 
-- [reports/multilevel_report.html](reports/multilevel_report.html): **visual report of the results** (download and open in a browser)
-- [RESULTS_MULTILEVEL.md](RESULTS_MULTILEVEL.md): **detailed results**: every table, the reproduction check, observations
+- [RESULTS_MULTILEVEL.md](RESULTS_MULTILEVEL.md): **detailed results**: every table (progress %, distance, completion), the reproduction check, observations
+- [reports/multilevel_report.html](reports/multilevel_report.html): visual report of the results (download and open in a browser). Its % figures are outdated (see Results)
 - [README_FULL_PLAN.md](README_FULL_PLAN.md): the full plan, with the reasoning behind every choice
 - [README_HLGAUSS.md](README_HLGAUSS.md): Member 1's HL-Gauss implementation
 - [README_course.md](README_course.md): the course setup
 
 ## Results
 
-**Start here:** the short visual report, online at https://claude.ai/artifact/2ZJi8yYmUS6rRGoyEb3BqL or in the repo as
+**Numbers:** use [`RESULTS_MULTILEVEL.md`](RESULTS_MULTILEVEL.md). The visual report below was made before progress was
+normalized by the real flagpole positions, so its % figures are too high (for example 40% instead of 24% for `gen_hl`
+on the test levels); its rankings and conclusions still hold.
+
+The short visual report, online at https://claude.ai/artifact/2ZJi8yYmUS6rRGoyEb3BqL or in the repo as
 [`reports/multilevel_report.html`](reports/multilevel_report.html). GitHub shows HTML as source, so download that file and open it in a browser. It covers:
 
 - the level split and the reason for each group
@@ -40,14 +44,17 @@
 
 For every table and the detailed observations, see [`RESULTS_MULTILEVEL.md`](RESULTS_MULTILEVEL.md).
 
-Headlines (test = the 12 test levels, progress % at the final checkpoint, mean of 3 seeds):
+Headlines (test = the 12 test levels, progress % of the course at the final checkpoint, mean of 3 seeds; distance
+in pixels from the start in brackets). Progress uses each level's real flagpole/axe position, as in the group's
+shared evaluation script (see Metrics):
 
-- Trained on all 15 levels, HL-Gauss reaches **40%** against **28%** for the baseline (31% vs 13% on the never-seen
-  Lakitu levels). It's the best model on the test levels. A random policy reaches 22% and a scripted "run and jump" policy 31%.
+- Trained on all 15 levels, HL-Gauss reaches **24%** (728 px) against **14%** (415 px) for the baseline (24% vs 10% on
+  the never-seen Lakitu levels). It's the best model on the test levels. A random policy reaches 13% (395 px) and a
+  scripted "run and jump" policy 19% (551 px); only 3 of the 11 models beat the scripted policy.
 - HL-Gauss beats the baseline at 1 and 15 training levels and ties at 7 run & jump levels.
-- 3× the steps (`gen_hl_long`, 3M) improves the training levels (61% → 70%) but not the test levels (40% → 37%;
-  flat at about 33–36% since 500k steps). The limit is not data per level.
-- PDF vs CDF targets: about the same (mean test progress 30.3% vs 30.4%, averaged over the last 5 evaluations).
+- 3× the steps (`gen_hl_long`, 3M) improves the training levels (56% → 65%) but not the test levels (24% → 22%;
+  flat at about 19–21% since 500k steps). The limit is not data per level.
+- PDF vs CDF targets: about the same (mean test progress 17.1% vs 17.0%, averaged over the last 5 evaluations).
 - No model clears a test level.
 
 ## Goal
@@ -115,7 +122,11 @@ Every level is played on its own (from that level's start, until the flag or the
 
 - whether it was completed
 - `max_x`, the furthest point reached
-- normalized progress = `max_x` / level length
+- distance = `max_x` − start x (40 on every level), in pixels
+- progress = distance / (flagpole or axe x − start x), 100% if completed
+
+The flagpole/axe positions come from the course ROM and match the group's shared evaluation script
+(`Evaluate_Mario_IMPALA_checkpoints.py`); `ml_eval_course.py` runs that script's game loop on our checkpoints.
 
 Report the **final checkpoint**, as mean ± std over 3 seeds, per test group and per era.
 
@@ -133,11 +144,11 @@ behind the `use_cdf` flag. The new files are:
 | [`ml_train.py`](ml_train.py) | Trains one experiment and seed from scratch. One level per episode; the next level is the one with the fewest steps so far. Evaluates every level separately during training. |
 | [`ml_repro.py`](ml_repro.py) | Reproduces one of Member 1's models (`m1_hl`, `m1_base`) with their `train.py` and config, then evaluates its snapshots per level |
 | [`ml_eval.py`](ml_eval.py) | Per-level evaluation of any checkpoint (ours or Member 1's) and of reference policies (random, scripted run-and-jump) |
-| [`ml_summarize.py`](ml_summarize.py) | Result tables: by test category, type-transfer matrix, era matrix, per level |
-| [`ml_level_lengths.json`](ml_level_lengths.json) | Level lengths used to normalize progress, pinned from all runs of both rounds and the reference policies, so every table uses the same lengths (`ml_summarize.py --write-lengths` rebuilds it) |
+| [`ml_summarize.py`](ml_summarize.py) | Result tables from the evaluations stored during training: by test category, type-transfer matrix, era matrix, per level; `--metric progress` (default) or `distance` |
+| [`ml_eval_course.py`](ml_eval_course.py) | Evaluates our checkpoints and the reference policies with the group's shared script ([`Evaluate_Mario_IMPALA_checkpoints.py`](Evaluate_Mario_IMPALA_checkpoints.py), unchanged) on all 32 stages: distance, progress and clears per stage and per group. Results in [`results_multilevel_eval/course_metric/`](results_multilevel_eval/course_metric/) |
 | [`config/multilevel/hparams.yaml`](config/multilevel/hparams.yaml) | Hyperparameters for all multi-level runs (`use_cdf: true`, sigma_ratio 1.0; status final) |
 | [`config/member1_repro/`](config/member1_repro/) | Member 1's configs for the reproduction. `m1_hl` now uses `hlgauss_cdf_exp2.yaml` (= their `exp2_cdf`); `hlgauss_exp2.yaml` is the PDF original |
-| [`reports/multilevel_report.html`](reports/multilevel_report.html) | Visual report of the results (CDF version, with the PDF comparison) |
+| [`reports/multilevel_report.html`](reports/multilevel_report.html) | Visual report of the results (CDF version, with the PDF comparison). **Its % figures predate the flagpole-based metric and are too high; use `RESULTS_MULTILEVEL.md`** |
 | [`run_multilevel.sh`](run_multilevel.sh) | Slurm launcher: one job per (experiment, seed) |
 | [`smoke_multilevel.sh`](smoke_multilevel.sh) | Pipeline test (`LOCAL=1` without Slurm) and a timing/memory test |
 | [`setup_runpod.sh`](setup_runpod.sh) | One-time environment setup on a Linux GPU machine without Slurm |

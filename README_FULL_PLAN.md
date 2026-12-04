@@ -187,7 +187,7 @@ The document trains on Worlds 1–2 only. I kept its core logic: originals in tr
 3. **HL-Gauss support range.** Work out the largest and smallest possible return from the reward definition. With γ=0.9, |Q| is at most about max|reward| / (1−γ), plus the 500 stage-clear bonus. Check that `[v_min, v_max]` covers it. During training, log the fraction of targets that land in the edge bins; if it is non-trivial, the range is too narrow.
 4. **Stall kill.** The training env (`shaped=True`) kills Mario if he stalls. Compare the stall threshold with how long Mario must wait for lifts (3-3, 4-3) or fire bars (castles). If the threshold is too short, the agent is punished for waiting. This goes to the Mario-modifications teammate.
 5. **Throughput.** Time 10k steps to estimate the wall-clock time of 1M steps.
-6. **Level lengths.** To compare progress across levels we need each level's end x. First check whether `nes_py` exposes it. Otherwise use the `x_pos` when `flag_get` first fires in any run. Until a level is cleared, use the best `max_x` any model reached, marked as provisional.
+6. **Level lengths.** To compare progress across levels we need each level's end x. First check whether `nes_py` exposes it. Otherwise use the `x_pos` when `flag_get` first fires in any run. Until a level is cleared, use the best `max_x` any model reached, marked as provisional. *(Done differently in the end: the flagpole/axe x of every level is read from the course ROM, as in the group's shared evaluation script. The provisional lengths underestimated 17 levels and inflated progress.)*
 
 **0.5 Budget check (important when training from scratch).** The course's `pretrained.pt` needed about 1M steps to clear just 1-1 and 1-2. From scratch, 1M steps spread over 5–15 levels is only about 70k–200k steps per level.
 
@@ -434,6 +434,6 @@ For H5, compare on the **same levels** where possible (the Run & Jump test level
 - [x] Rerun the 21 HL-Gauss runs with CDF targets, plus `gen_hl_long` (3M steps); PDF vs CDF compared (about the same)
 - [ ] Agree on the split and the budget with the whole group
 - [x] Smoke test and timing (run on the Runpod pod; about 90 steps/s per run with 10 runs sharing one A100)
-- [x] Sanity checks: determinism (the first 1M steps of `gen_hl_long` match `gen_hl` exactly), clip fractions 0, level lengths pinned in `ml_level_lengths.json`
+- [x] Sanity checks: determinism (the first 1M steps of `gen_hl_long` match `gen_hl` exactly), clip fractions 0, progress normalized by the ROM flagpole/axe positions (shared group metric)
 - [x] Reference policies (random, scripted) on all 29 non-maze levels
 - [x] Launch all phases (on Runpod, not Slurm)
