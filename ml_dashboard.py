@@ -11,7 +11,7 @@ Usage (from the repo root, any Python >= 3.9, standard library only):
     python ml_dashboard.py --verify             # also check the embedded data against ml_summarize.summarize()
     python ml_dashboard.py --out other.html
 
-Extending (e.g. PER runs): add a Family to FAMILIES (where its runs live, how to label a group from its config) and,
+Extending (a new method or sweep): add a Family to FAMILIES (where its runs live, how to label a group from its config) and,
 for a new per-run log file, a Log to LOGS. "per_step" logs have a `step` column; "per_level" logs have `step` and
 `level` columns. Every numeric column is embedded and becomes selectable in the page; nothing else needs changing.
 Test levels are in the data but hidden in the page until the viewer unlocks them (selection uses validation only).
@@ -51,7 +51,11 @@ class Family:
     match: Callable[[str], bool] = lambda g: True
     params: Callable[[dict], dict] = lambda cfg: {}         # config -> {name: value}, shown in labels and tables
     name: Callable[[str, dict], str] = lambda g, p: g       # (group id, params) -> display label
+    short: Optional[Callable[[str, dict], str]] = None      # compact label for narrow places (default: name)
     order: Callable[[dict], tuple] = lambda p: ()           # sort key of a group's params (default: by group id)
+    hue: Callable[[dict], tuple] = lambda p: ()             # groups with equal hue(params) share a colour ...
+    style: Callable[[dict], object] = lambda p: None        # ... and are told apart by style: first value solid,
+                                                            #     second dashed lines / hollow dots
 
 
 SCORE_NAMES = {"td1": "TD", "gae": "GAE"}               # plr.score -> display name
@@ -62,16 +66,40 @@ def _plr_params(cfg):
     return {"β": plr.get("temperature"), "ρ": plr.get("staleness"), "score": SCORE_NAMES.get(plr.get("score"), plr.get("score"))}
 
 
+def _lr(cfg):
+    return {"lr": (cfg.get("agent", {}) or {}).get("lr")}
+
+
+def fmt_lr(x):
+    """1e-4, 2.5e-5 (compact, for labels)."""
+    if not isinstance(x, (int, float)):
+        return str(x)
+    m, e = f"{x:e}".split("e")
+    return f"{float(m):g}e{int(e)}"
+
+
+def _tokens(g):
+    return set(g.split("_"))
+
+
 FAMILIES = [
-    Family("baseline", "Step-balanced", "results_multilevel", groups=["gen_hl"],
+    Family("baseline", "Step-balanced", "results_multilevel", groups=["gen_hl"], params=lambda c: _lr(c),
            name=lambda g, p: "Step-balanced"),
-    Family("plr", "PLR", "results_multilevel_plr", match=lambda g: g.startswith("gen_hl_plr"),
-           params=_plr_params, name=lambda g, p: f"PLR {p['score']} β={p['β']} ρ={p['ρ']}",
-           order=lambda p: (p["score"] != "TD", str(p["score"]), p["β"], p["ρ"])),
-    # PER, once its runs exist (example; adjust the folder and the config keys to the PER design):
-    # Family("per", "PER", "results_multilevel_per", match=lambda g: "_per" in g,
-    #        params=lambda c: {"α": c["agent"].get("per_alpha"), "β0": c["agent"].get("per_beta0")},
-    #        name=lambda g, p: f"PER α={p['α']} β0={p['β0']}"),
+    Family("plr", "PLR", "results_multilevel_plr", match=lambda g: "plr" in _tokens(g) and "per" not in _tokens(g),
+           params=lambda c: {**_plr_params(c), **_lr(c)}, name=lambda g, p: f"PLR {p['score']} β={p['β']} ρ={p['ρ']}",
+           short=lambda g, p: f"{p['score']} β={p['β']} ρ={p['ρ']}",
+           order=lambda p: (p["score"] != "TD", str(p["score"]), p["β"], p["ρ"]),
+           hue=lambda p: (p["β"], p["ρ"]), style=lambda p: p["score"]),
+    # PER (prioritized experience replay): compare with gen_hl; PER x PLR: compare with gen_hl_plr (ml_levels.py)
+    Family("per", "PER", "results_multilevel_per", match=lambda g: "per" in _tokens(g) and "plr" not in _tokens(g),
+           params=_lr, name=lambda g, p: f"PER lr={fmt_lr(p['lr'])}",
+           order=lambda p: (-(p["lr"] or 0),), style=lambda p: p["lr"]),
+    Family("plr_per", "PLR×PER", "results_multilevel_per", match=lambda g: {"plr", "per"} <= _tokens(g),
+           params=lambda c: {**_plr_params(c), **_lr(c)},
+           name=lambda g, p: f"PLR×PER β={p['β']} ρ={p['ρ']} lr={fmt_lr(p['lr'])}",
+           short=lambda g, p: f"PLR×PER lr={fmt_lr(p['lr'])}",
+           order=lambda p: (str(p["score"]), p["β"], p["ρ"], -(p["lr"] or 0)),
+           hue=lambda p: (p["β"], p["ρ"], p["score"]), style=lambda p: p["lr"]),
 ]
 
 
@@ -88,7 +116,7 @@ LOGS = [
         skip=("fullgame_stages", "fullgame_max_x")),          # full-game evaluation: not a project criterion
     Log("level_stats.csv", "per_level", "Level sampling (level_stats.csv)"),
     Log("plr_levels.csv", "per_level", "PLR state (plr_levels.csv)"),
-    # Log("per_levels.csv", "per_level", "PER buffer (per_levels.csv)"),
+    Log("per_stats.csv", "per_step", "PER buffer (per_stats.csv)"),
 ]
 
 
@@ -227,7 +255,8 @@ def build():
             by_run.setdefault(r["run"], []).append(r)
 
     groups, runs = [], []
-    for slot, (fam, gid, dirs) in enumerate(found):
+    hues, styles = {}, {}                       # (family, hue key) -> colour slot 1..; family -> [style values]
+    for fam, gid, dirs in found:
         g_runs = []
         cfg0 = None
         for d in dirs:
@@ -255,8 +284,21 @@ def build():
         params = fam.params(cfg0 or {})
         train = (cfg0 or {}).get("multilevel", {}).get("train_levels") or \
             (L.spec(gid)["train"] if gid in L.EXPERIMENTS else L.TRAIN)
-        groups.append(dict(id=gid, family=fam.id, label=fam.name(gid, params), params=params, slot=slot,
+        slot, dash = 0, False
+        if fam.id != "baseline":
+            slot = hues.setdefault((fam.id, fam.hue(params)), len(hues) + 1)
+            sv = styles.setdefault(fam.id, [])
+            if fam.style(params) not in sv:
+                sv.append(fam.style(params))
+            dash = sv.index(fam.style(params)) > 0
+        groups.append(dict(id=gid, family=fam.id, label=fam.name(gid, params),
+                           short=(fam.short or fam.name)(gid, params), params=params, slot=slot, dash=dash,
                            runs=g_runs, train=list(train)))
+    if len(hues) > 8:
+        print(f"  warning: {len(hues)} colour groups, the palette has 8; groups beyond the 8th are drawn grey")
+    for fam_id, sv in styles.items():
+        if len(sv) > 2:
+            print(f"  warning: family {fam_id} has {len(sv)} style values {sv}; all but the first are dashed")
 
     return dict(generated=datetime.now().strftime("%Y-%m-%d %H:%M"), git=git_state(),
                 families=[dict(id=f.id, label=f.label, root=f.root) for f in FAMILIES],
